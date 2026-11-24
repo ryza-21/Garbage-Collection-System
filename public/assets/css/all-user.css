@@ -1,0 +1,126 @@
+/* public/css/sidebar.css */
+:root {
+    --sidebar-bg: #165F63;
+    --sidebar-card: #1F7377;
+    --sidebar-card-hover: #238085;
+    --sidebar-active-item: #218287;
+    --sidebar-text-muted: #BCE3E5;
+}
+
+body {
+    background-color: #F0F4F4;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Sidebar Styling */
+.app-sidebar {
+    background-color: var(--sidebar-bg) !important;
+    width: 270px;
+}
+
+.sidebar-card {
+    background-color: var(--sidebar-card);
+    border-radius: 12px;
+}
+
+.sidebar-nav-title {
+    color: var(--sidebar-text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+.sidebar-nav-link {
+    color: #E2F2F3;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 10px;
+    transition: all 0.2s ease;
+}
+
+.sidebar-nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+}
+
+.sidebar-nav-link.active {
+    background-color: var(--sidebar-active-item);
+    color: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.sidebar-icon {
+    width: 20px;
+    font-size: 15px;
+    text-align: center;
+}
+
+/* Page Header Title Color */
+.page-header-title {
+    color: var(--sidebar-bg);
+    font-weight: 700;
+}
+
+/* Form Number Bullet */
+.step-number-bullet {
+    background-color: var(--sidebar-bg);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Form Action Button */
+.btn-submit-report {
+    background-color: var(--sidebar-bg);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 10px;
+    transition: background-color 0.2s;
+}
+
+.btn-submit-report:hover {
+    background-color: #124F52;
+}
+
+.btn-upload-photo {
+    background-color: #168C87;
+    color: #FFFFFF;
+}
+.header-notification {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-color, #E2E8F0);
+    border-radius: 50%;
+    background: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted, #64748B);
+    cursor: pointer;
+}
+
+.header-notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -6px;
+    padding: 2px 5px;
+    border: 2px solid #FFFFFF;
+    border-radius: 10px;
+    background: #EF4444;
+    color: #FFFFFF;
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+    line-height: 1;
+}

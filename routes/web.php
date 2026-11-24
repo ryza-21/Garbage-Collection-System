@@ -1,0 +1,134 @@
+
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\UserController;
+
+// Redirect homepage to login
+Route::get('/', function () {
+    return redirect()->route('login');
+});
+
+// Guest routes
+Route::middleware('guest')->group(function () {
+
+    Route::get('/login', [AuthController::class, 'showLoginForm'])
+        ->name('login');
+
+    Route::post('/login', [AuthController::class, 'login'])
+        ->name('login.perform');
+
+    Route::get('/register', [AuthController::class, 'showRegisterForm'])
+        ->name('register');
+
+    Route::post('/register', [AuthController::class, 'register'])
+        ->name('register.perform');
+});
+
+// Authenticated routes
+Route::middleware('auth')->group(function () {
+
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
+
+    // Admin-only routes
+    Route::middleware('role:admin')
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function () {
+
+            Route::get('/dashboard', [AdminController::class, 'dashboard'])
+                ->name('dashboard');
+
+            // Collection Areas
+            Route::get('/collection-areas', [AdminController::class, 'collectionAreas'])
+                ->name('collection-areas');
+
+            Route::post('/collection-areas', [AdminController::class, 'storeCollectionArea'])
+                ->name('collection-areas.store');
+
+            Route::put('/collection-areas/{area}', [AdminController::class, 'updateCollectionArea'])
+                ->name('collection-areas.update');
+
+            Route::delete('/collection-areas/{area}', [AdminController::class, 'deleteCollectionArea'])
+                ->name('collection-areas.delete');
+
+            // Worker Assignments
+            Route::get('/worker-assignments', [AdminController::class, 'workerAssignments'])
+                ->name('worker-assignments');
+
+            Route::post('/worker-assignments', [AdminController::class, 'storeWorkerAssignment'])
+                ->name('worker-assignments.store');
+
+            Route::put('/worker-assignments/{assignment}', [AdminController::class, 'updateWorkerAssignment'])
+                ->name('worker-assignments.update');
+
+            Route::delete('/worker-assignments/{assignment}', [AdminController::class, 'deleteWorkerAssignment'])
+                ->name('worker-assignments.delete');
+
+            // Collection Monitoring
+            Route::get('/collection-monitoring', [AdminController::class, 'collectionMonitoring'])
+                ->name('collection-monitoring');
+
+            Route::post('/collection-monitoring', [AdminController::class, 'storeCollectionMonitoring'])
+                ->name('collection-monitoring.store');
+
+            // Collection Alerts
+            Route::get('/collection-alerts', [AdminController::class, 'collectionAlerts'])
+                ->name('collection-alerts');
+            Route::post('/collection-alerts', [AdminController::class, 'storeCollectionAlert'])
+             ->name('collection-alerts.store');
+            // Problem Reports
+            Route::get('/problem-reports', [AdminController::class, 'problemReports'])
+                ->name('problem-reports');
+
+            // Action Resolution
+            Route::get('/action-resolution', [AdminController::class, 'actionResolution'])
+    ->name('action-resolution');
+
+Route::post('/action-resolution', [AdminController::class, 'storeActionResolution'])
+    ->name('action-resolution.store');
+            // Service History
+            Route::get('/service-history', [AdminController::class, 'serviceHistory'])
+                ->name('service-history');
+
+            // Notifications
+            Route::get('/notifications', [AdminController::class, 'notifications'])
+                ->name('notifications');
+
+            // Account Settings
+            Route::get('/account-settings', [AdminController::class, 'accountSettings'])
+                ->name('account-settings');
+        });
+
+    // User-only routes
+    Route::middleware('role:user')
+        ->prefix('user')
+        ->name('user.')
+        ->group(function () {
+Route::get('/dashboard/data', [UserController::class, 'dashboardData'])
+    ->name('dashboard.data');
+            Route::get('/dashboard', [UserController::class, 'dashboard'])
+                ->name('dashboard');
+
+            Route::get('/collection', [UserController::class, 'collection'])
+                ->name('collection');
+
+            Route::get('/report-problem', [UserController::class, 'reportProblem'])
+                ->name('report-problem');
+
+            Route::post('/report-problem', [UserController::class, 'submitReportProblem'])
+                ->name('report-problem.submit');
+
+            Route::get('/reports', [UserController::class, 'reports'])
+                ->name('reports');
+
+            Route::get('/collection-alerts', [UserController::class, 'userCollectionAlerts'])
+                ->name('collection-alerts');
+
+            Route::get('/account-settings', [UserController::class, 'accountSettings'])
+                ->name('accountsettings');
+        });
+});
