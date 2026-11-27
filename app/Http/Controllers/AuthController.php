@@ -1,9 +1,10 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
@@ -37,13 +38,14 @@ class AuthController extends Controller
             return redirect()->route('user.dashboard');
         }
 
+        // Reject accounts with an unrecognized role.
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->withErrors([
-            'email' => 'Your account has an invalid role.',
+            'email' => 'Your account has an invalid role. Please contact the system administrator.',
         ]);
     }
 
@@ -55,21 +57,30 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $validated = $request->validate([
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:8',
+            'first_name' => 'required|string|max:100',
+            'last_name' => 'required|string|max:100',
+            'email' => 'required|email|max:191|unique:users,email',
+            'password' => 'required|string|min:8|confirmed',
+            'registration_consent' => 'required|accepted',
         ]);
 
-        User::create([
-            'name' => trim($validated['first_name'] . ' ' . $validated['last_name']),
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-        ]);
+        // Public registration ALWAYS creates a resident account.
+        // Never accept the role value submitted by the browser.
+        $user = new User();
+
+        $user->name = trim(
+            $validated['first_name'] . ' ' . $validated['last_name']
+        );
+
+        $user->email = $validated['email'];
+        $user->password = Hash::make($validated['password']);
+        $user->role = 'user';
+
+        $user->save();
 
         return redirect()->route('login')->with(
             'success',
-            'Registration successful! You can now log in.'
+            'Registration successful! You can now log in using your account.'
         );
     }
 

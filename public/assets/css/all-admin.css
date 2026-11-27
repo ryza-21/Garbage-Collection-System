@@ -3661,3 +3661,70 @@ body:has(.assignments-table) .btn-icon.delete {
                 transform: translateX(0);
             }
         }
+/* Global notification actions - bottom left */
+
+.notification-actions {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+    margin-bottom: 25px;
+}
+
+.notification-actions form {
+    margin: 0;
+}
+
+.notification-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 20px;
+    min-height: 43px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-mark-all {
+    background: #165f63;
+    color: #ffffff;
+    border: 1px solid #165f63;
+}
+
+.btn-mark-all:hover {
+    background: #104c50;
+    transform: translateY(-2px);
+}
+
+.btn-clear-all {
+    background: #fff1f0;
+    color: #b43b36;
+    border: 1px solid #f2d1ce;
+}
+
+.btn-clear-all:hover {
+    background: #ffe3e0;
+    transform: translateY(-2px);
+}
+
+.notification-actions button i {
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .notification-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .notification-actions button {
+        width: 100%;
+    }
+}

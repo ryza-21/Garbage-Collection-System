@@ -94,9 +94,21 @@ Route::post('/action-resolution', [AdminController::class, 'storeActionResolutio
             Route::get('/service-history', [AdminController::class, 'serviceHistory'])
                 ->name('service-history');
 
-            // Notifications
-            Route::get('/notifications', [AdminController::class, 'notifications'])
-                ->name('notifications');
+           // Notifications
+Route::get('/notifications', [AdminController::class, 'notifications'])
+    ->name('notifications');
+
+Route::post('/notifications/{report}/read', [AdminController::class, 'markNotificationRead'])
+    ->name('notifications.read');
+
+Route::post('/notifications/read-all', [AdminController::class, 'markAllNotificationsRead'])
+    ->name('notifications.read-all');
+
+Route::post('/notifications/{report}/clear', [AdminController::class, 'clearNotification'])
+    ->name('notifications.clear');
+
+Route::post('/notifications/clear-read', [AdminController::class, 'clearReadNotifications'])
+    ->name('notifications.clear-read');
 
             // Account Settings
             Route::get('/account-settings', [AdminController::class, 'accountSettings'])

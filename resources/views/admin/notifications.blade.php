@@ -15,6 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{{ asset('assets/css/header.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/admin/notifications.css') }}">
 </head>
 
 <body>
@@ -42,7 +43,7 @@
                      class="profile-avatar">
 
                 <div class="profile-info">
-                    <span class="profile-name">Admin Panel</span>
+                    <span class="profile-name">Admin System</span>
                     <span class="profile-role">System Administrator</span>
                 </div>
 
@@ -136,24 +137,23 @@
 
         </div>
 
-        <form method="POST" action="{{ route('logout') }}">
+       <form method="POST" action="{{ route('logout') }}" style="margin: 0; padding: 0; width: 100%;">
             @csrf
 
-            <button type="submit" class="profile-card">
+            <button type="submit" class="profile-card" style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px; transition: background 0.2s;" onmouseover="this.style.background='#1D8085'" onmouseout="this.style.background='#217B80'" title="Click to Logout">
+                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                    <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg" alt="Admin Profile" class="profile-avatar">
 
-                <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                     alt="Admin Profile"
-                     class="profile-avatar">
-
-                <div class="profile-info">
-                    <span class="profile-name">Admin Panel</span>
-                    <span class="profile-role">System Administrator</span>
+                    <div class="profile-info" style="display: flex; flex-direction: column; text-align: left;">
+                        <span class="profile-name" style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">Admin Panel</span>
+                        <span class="profile-role" style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">System Administrator</span>
+                    </div>
                 </div>
 
-                <i class="fa-solid fa-arrow-right-from-bracket"></i>
-
+                <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </div>
             </button>
-
         </form>
 
     </aside>
@@ -194,13 +194,14 @@
 
                 </div>
 
-                <a href="{{ route('admin.notifications') }}"
-                   class="top-notification-btn">
+                   <a href="{{ route('admin.notifications') }}"
+                   class="header-notification"
+                   style="text-decoration: none; color: inherit; cursor: pointer;">
 
                     <i class="fa-regular fa-bell"></i>
 
                     <span class="top-notification-badge">
-                        {{ $reports->count() }}
+                        {{ $unreadCount }}
                     </span>
 
                 </a>
@@ -215,7 +216,7 @@
                     <div class="top-user-info">
 
                         <span class="top-user-name">
-                            {{ auth()->user()->name ?? 'Admin System' }}
+                            Admin System
                         </span>
 
                         <span class="top-user-id">
@@ -245,6 +246,18 @@
 
             </div>
 
+            @if(session('success'))
+                <div class="alert-success">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="alert-error">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             <div class="section-label">
                 RESIDENT COLLECTION PROBLEM REPORTS
                 ({{ $reports->count() }})
@@ -254,10 +267,10 @@
 
                 @forelse($reports as $report)
 
-                    <div class="notification-card"
+                    <div class="notification-card {{ $report->notification_read_at ? 'is-read' : 'is-unread' }}"
                          data-report-id="{{ $report->report_id }}">
 
-                        <div class="status-dot red"></div>
+                        <div class="status-dot {{ $report->notification_read_at ? 'read' : 'red' }}"></div>
 
                         <div class="notification-content">
 
@@ -268,7 +281,7 @@
                                 </h2>
 
                                 <span class="notification-subhead">
-                                    New collection problem reported
+                                    {{ $report->notification_read_at ? 'Previously viewed' : 'New collection problem reported' }}
                                 </span>
 
                             </div>
@@ -302,27 +315,30 @@
 
                                 <span class="notification-time">
                                     {{ $report->report_date
-                                        ? \Carbon\Carbon::parse($report->report_date)->format('M d, Y h:i A')
+                                        ? \Carbon\Carbon::parse($report->report_date)->format('M d, Y')
                                         : 'Date unavailable' }}
                                 </span>
 
                             </div>
 
-                            <button type="button"
-                                    class="btn-view-report"
-                                    data-id="{{ $report->report_id }}"
-                                    data-resident="{{ $report->resident }}"
-                                    data-summary="{{ $report->type }}"
-                                    data-area="{{ $report->area }}"
-                                    data-status="{{ $report->status }}"
-                                    data-notes="{{ $report->notes }}"
-                                    data-date="{{ $report->report_date }}">
+                            <div class="notification-buttons">
 
-                                <i class="fa-regular fa-eye"></i>
+                                <button type="button"
+                                        class="btn-view-report"
+                                        data-id="{{ $report->report_id }}"
+                                        data-resident="{{ $report->resident }}"
+                                        data-summary="{{ $report->type }}"
+                                        data-area="{{ $report->area }}"
+                                        data-status="{{ $report->status }}"
+                                        data-notes="{{ $report->notes }}"
+                                        data-date="{{ $report->report_date }}">
 
-                                View Report {{ $report->report_id }}
+                                    <i class="fa-regular fa-eye"></i>
+                                    View Report {{ $report->report_id }}
 
-                            </button>
+                                </button>
+
+                            </div>
 
                         </div>
 
@@ -337,7 +353,7 @@
                         <h3>No Notifications Yet</h3>
 
                         <p>
-                            No collection problem reports have been submitted by residents yet.
+                            No collection problem reports are currently available in your notification list.
                         </p>
 
                     </div>
@@ -345,6 +361,37 @@
                 @endforelse
 
             </div>
+
+            @if($reports->count() > 0)
+
+                <div class="notification-actions">
+
+                    <form method="POST"
+                          action="{{ route('admin.notifications.read-all') }}">
+                        @csrf
+
+                        <button type="submit" class="btn-mark-all">
+                            <i class="fa-solid fa-check-double"></i>
+                            Mark All as Read
+                        </button>
+
+                    </form>
+
+                    <form method="POST"
+                          action="{{ route('admin.notifications.clear-read') }}"
+                          onsubmit="return confirm('Clear all read notifications?')">
+                        @csrf
+
+                        <button type="submit" class="btn-clear-all">
+                            <i class="fa-regular fa-trash-can"></i>
+                            Clear Read Notifications
+                        </button>
+
+                    </form>
+
+                </div>
+
+            @endif
 
         </main>
 
