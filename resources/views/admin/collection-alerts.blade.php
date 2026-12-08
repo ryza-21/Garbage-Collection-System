@@ -156,41 +156,60 @@
     </aside>
 
     <div class="main-wrapper">
-
         <header class="top-header">
+
             <div class="top-header-left">
-                <button class="menu-toggle-btn" id="menuToggleBtn" type="button">
+
+                <button type="button"
+                        class="menu-toggle-btn"
+                        id="menuToggleBtn"
+                        aria-label="Open navigation menu">
                     <i class="fa-solid fa-bars"></i>
                 </button>
 
                 <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
+
             </div>
 
             <div class="top-header-right">
+
                 <div class="header-search">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" placeholder="Search reports, routes, personnel...">
+
+                    <input
+                        type="text"
+                        id="globalSearch"
+                        placeholder="Search reports, routes, personnel..."
+                        aria-label="Search collection routes"
+                    >
                 </div>
 
                 <a href="{{ route('admin.notifications') }}"
-                   class="header-notification"
-                   style="text-decoration: none; color: inherit; cursor: pointer;">
+                   class="header-notification">
+
                     <i class="fa-regular fa-bell"></i>
-                    <span class="header-notification-badge">5 New</span>
+
+                    <span class="header-notification-badge">
+                        {{ $stats['today_alerts'] ?? 0 }} New
+                    </span>
+
                 </a>
 
                 <a href="{{ route('admin.account-settings') }}"
-                   class="header-user"
-                   style="text-decoration: none; color: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px;">
+                   class="header-user">
 
-                    <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                         alt="Admin System">
+                    <img
+                        src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                        alt="Admin System"
+                    >
 
                     <div class="header-user-info">
                         <span class="header-user-name">Admin System</span>
                         <span class="header-user-role">ID: #ADM-009 • Root Level</span>
                     </div>
+
                 </a>
+
             </div>
         </header>
 
@@ -199,6 +218,12 @@
             @if(session('success'))
                 <div style="padding: 12px 16px; margin-bottom: 16px; background: #D1FAE5; color: #065F46; border-radius: 8px;">
                     {{ session('success') }}
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div style="padding: 12px 16px; margin-bottom: 16px; background: #FEE2E2; color: #991B1B; border-radius: 8px;">
+                    {{ session('error') }}
                 </div>
             @endif
 
@@ -239,26 +264,25 @@
 
                             <input type="text"
                                    id="searchInput"
-                                   placeholder="Search history..."
+                                   placeholder="Search alert history..."
                                    style="width: 100%; height: 38px; padding: 6px 12px 6px 36px; border: 1px solid var(--border-color); border-radius: 8px; outline: none; font-size: 13px; background: #FFFFFF;">
                         </div>
 
                         <div class="filter-actions"
                              style="display: flex; align-items: center; gap: 10px;">
 
-                            <button class="filter-btn-flat"
-                                    type="button"
-                                    style="height: 38px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: 8px; background: #F8FAFC; color: var(--text-dark); font-size: 13px; font-weight: 600; cursor: pointer;">
-                                Filter
-                            </button>
-
                             <div class="select-filter-wrapper" style="position: relative;">
                                 <select id="areaFilter"
                                         style="height: 38px; padding: 0 28px 0 14px; border: 1px solid var(--border-color); border-radius: 8px; background: #F8FAFC; color: var(--text-dark); font-size: 13px; outline: none; cursor: pointer; appearance: none;">
-                                    <option value="All">Area</option>
-                                    <option value="Zone 1-Route A">Zone 1-Route A</option>
-                                    <option value="Zone 2-Route B">Zone 2-Route B</option>
-                                    <option value="Zone 3-Route C">Zone 3-Route C</option>
+
+                                    <option value="All">All Barangays</option>
+
+                                    @foreach($barangays as $barangay)
+                                        <option value="{{ $barangay->barangay_name }}">
+                                            {{ $barangay->barangay_name }}
+                                        </option>
+                                    @endforeach
+
                                 </select>
 
                                 <i class="fa-solid fa-chevron-down"
@@ -268,11 +292,13 @@
                             <div class="select-filter-wrapper" style="position: relative;">
                                 <select id="typeFilter"
                                         style="height: 38px; padding: 0 28px 0 14px; border: 1px solid var(--border-color); border-radius: 8px; background: #F8FAFC; color: var(--text-dark); font-size: 13px; outline: none; cursor: pointer; appearance: none;">
-                                    <option value="All">Type</option>
+
+                                    <option value="All">All Types</option>
                                     <option value="Approaching">Approaching</option>
                                     <option value="Ongoing">Ongoing</option>
                                     <option value="Completed">Completed</option>
                                     <option value="Delayed">Delayed</option>
+
                                 </select>
 
                                 <i class="fa-solid fa-chevron-down"
@@ -292,7 +318,7 @@
                                     </th>
 
                                     <th style="padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: #F8FAFC; color: #475569; font-size: 11.5px; font-weight: 700; text-transform: uppercase;">
-                                        Target Area
+                                        Target Barangay
                                     </th>
 
                                     <th style="padding: 14px 20px; border-bottom: 1px solid var(--border-color); background: #F8FAFC; color: #475569; font-size: 11.5px; font-weight: 700; text-transform: uppercase;">
@@ -322,7 +348,7 @@
                                         data-type="{{ $item->type }}"
                                         data-message="{{ $item->message }}"
                                         data-sent-by="{{ $item->sent_by }}"
-                                        data-search="{{ strtolower($item->area . ' ' . $item->type . ' ' . $item->message) }}"
+                                        data-search="{{ strtolower($item->area . ' ' . $item->type . ' ' . $item->message . ' ' . $item->sent_by) }}"
                                         style="cursor: pointer;">
 
                                         <td style="padding: 16px 20px; border-bottom: 1px solid #F1F5F9; color: #334155;">
@@ -364,6 +390,13 @@
                                     </tr>
                                 @endforelse
 
+                                <tr id="noFilterResults" style="display: none;">
+                                    <td colspan="6"
+                                        style="text-align: center; color: var(--text-muted); padding: 20px;">
+                                        No matching alerts found.
+                                    </td>
+                                </tr>
+
                             </tbody>
                         </table>
                     </div>
@@ -397,7 +430,7 @@
                         </h3>
 
                         <p style="font-size: 12px; color: var(--text-muted);">
-                            Broadcast notifications to designated zones and routes
+                            Send collection notifications to a selected Barangay.
                         </p>
                     </div>
 
@@ -423,7 +456,7 @@
 
                             <label for="inputArea"
                                    style="font-size: 12px; font-weight: 700; color: var(--text-dark);">
-                                Target Area
+                                Target Barangay
                             </label>
 
                             <select id="inputArea"
@@ -431,21 +464,19 @@
                                     required
                                     style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; outline: none; background: #F8FAFC;">
 
-                                <option value="Zone 1-Route A" {{ old('area', 'Zone 1-Route A') == 'Zone 1-Route A' ? 'selected' : '' }}>
-                                    Zone 1-Route A
-                                </option>
+                                <option value="">Select Barangay</option>
 
-                                <option value="Zone 2-Route B" {{ old('area') == 'Zone 2-Route B' ? 'selected' : '' }}>
-                                    Zone 2-Route B
-                                </option>
+                                @foreach($barangays as $barangay)
+                                    <option value="{{ $barangay->barangay_name }}"
+                                        {{ old('area') == $barangay->barangay_name ? 'selected' : '' }}>
+                                        {{ $barangay->barangay_name }}
+                                    </option>
+                                @endforeach
 
-                                <option value="Zone 3-Route C" {{ old('area') == 'Zone 3-Route C' ? 'selected' : '' }}>
-                                    Zone 3-Route C
-                                </option>
                             </select>
 
                             <span style="font-size: 11px; color: var(--text-muted);">
-                                Zone 1-Route A, Zone 2-Route B, etc.
+                                Choose the Barangay that will receive this collection alert.
                             </span>
                         </div>
 
@@ -477,6 +508,7 @@
                                 <option value="Delayed" {{ old('type') == 'Delayed' ? 'selected' : '' }}>
                                     Collection Delayed/Interrupted
                                 </option>
+
                             </select>
                         </div>
 
@@ -491,15 +523,17 @@
                             <textarea id="inputMessage"
                                       name="message"
                                       rows="4"
-                                      placeholder="Enter message preview..."
+                                      placeholder="Enter collection alert message..."
                                       required
-                                      style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; outline: none; background: #F8FAFC;">{{ old('message', 'The garbage collection team is currently approaching your area. Please prepare your waste for collection.') }}</textarea>
+                                      maxlength="1000"
+                                      style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; outline: none; background: #F8FAFC;">{{ old('message', 'The garbage collection team is currently approaching your Barangay. Please prepare your waste for collection.') }}</textarea>
                         </div>
 
                         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
 
                             <button type="submit"
                                     style="background-color: var(--primary); color: #FFFFFF; border: none; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; text-align: center;">
+                                <i class="fa-regular fa-paper-plane"></i>
                                 Send Notification
                             </button>
 
@@ -542,7 +576,7 @@
                 </div>
 
                 <div>
-                    <strong>Target Area:</strong>
+                    <strong>Target Barangay:</strong>
                     <span id="detailArea"></span>
                 </div>
 
@@ -577,6 +611,122 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const mainTableView = document.getElementById('mainTableView');
+            const formView = document.getElementById('formView');
+            const openSendAlertView = document.getElementById('openSendAlertView');
+
+            const searchInput = document.getElementById('searchInput');
+            const areaFilter = document.getElementById('areaFilter');
+            const typeFilter = document.getElementById('typeFilter');
+
+            const detailModal = document.getElementById('detailAlertModal');
+            const closeDetailBtn = document.getElementById('closeDetailBtn');
+            const closeDetailModalIcon = document.getElementById('closeDetailModalIcon');
+
+            const alertRows = document.querySelectorAll('.alert-row');
+            const noFilterResults = document.getElementById('noFilterResults');
+
+            if (openSendAlertView) {
+                openSendAlertView.addEventListener('click', function () {
+                    mainTableView.style.display = 'none';
+                    formView.style.display = 'block';
+                });
+            }
+
+            window.backToTableView = function () {
+                formView.style.display = 'none';
+                mainTableView.style.display = 'block';
+            };
+
+            function filterAlerts() {
+                const searchValue = searchInput ? searchInput.value.toLowerCase().trim() : '';
+                const selectedArea = areaFilter ? areaFilter.value : 'All';
+                const selectedType = typeFilter ? typeFilter.value : 'All';
+
+                let visibleCount = 0;
+
+                alertRows.forEach(function (row) {
+                    const rowArea = row.dataset.area || '';
+                    const rowType = row.dataset.type || '';
+                    const rowSearch = row.dataset.search || '';
+
+                    const matchesSearch = rowSearch.includes(searchValue);
+                    const matchesArea = selectedArea === 'All' || rowArea === selectedArea;
+                    const matchesType = selectedType === 'All' || rowType === selectedType;
+
+                    const isVisible = matchesSearch && matchesArea && matchesType;
+
+                    row.style.display = isVisible ? '' : 'none';
+
+                    if (isVisible) {
+                        visibleCount++;
+                    }
+                });
+
+                if (noFilterResults) {
+                    noFilterResults.style.display =
+                        alertRows.length > 0 && visibleCount === 0 ? '' : 'none';
+                }
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', filterAlerts);
+            }
+
+            if (areaFilter) {
+                areaFilter.addEventListener('change', filterAlerts);
+            }
+
+            if (typeFilter) {
+                typeFilter.addEventListener('change', filterAlerts);
+            }
+
+            function closeDetailModal() {
+                if (detailModal) {
+                    detailModal.classList.remove('active');
+                }
+            }
+
+            alertRows.forEach(function (row) {
+                row.addEventListener('click', function () {
+                    document.getElementById('detailTime').textContent = row.dataset.timestamp || 'N/A';
+                    document.getElementById('detailArea').textContent = row.dataset.area || 'N/A';
+                    document.getElementById('detailType').textContent = row.dataset.type || 'N/A';
+                    document.getElementById('detailSentBy').textContent = row.dataset.sentBy || 'N/A';
+                    document.getElementById('detailMsg').textContent = row.dataset.message || 'No message available.';
+
+                    detailModal.classList.add('active');
+                });
+            });
+
+            if (closeDetailBtn) {
+                closeDetailBtn.addEventListener('click', closeDetailModal);
+            }
+
+            if (closeDetailModalIcon) {
+                closeDetailModalIcon.addEventListener('click', closeDetailModal);
+            }
+
+            if (detailModal) {
+                detailModal.addEventListener('click', function (event) {
+                    if (event.target === detailModal) {
+                        closeDetailModal();
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    closeDetailModal();
+                }
+            });
+
+        });
+    </script>
 
     <script src="{{ asset('assets/js/admin/collection-alerts.js') }}"></script>
 

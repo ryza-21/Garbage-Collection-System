@@ -173,50 +173,62 @@
 
 <div class="main-wrapper">
 
-    <header class="top-header">
+          <header class="top-header">
 
-        <div class="top-header-left">
+            <div class="top-header-left">
 
-            <button class="menu-toggle-btn" id="menuToggleBtn" type="button">
-                <i class="fa-solid fa-bars"></i>
-            </button>
+                <button type="button"
+                        class="menu-toggle-btn"
+                        id="menuToggleBtn"
+                        aria-label="Open navigation menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
 
-            <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
+                <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
 
-        </div>
-
-        <div class="top-header-right">
-
-            <div class="header-search">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" placeholder="Search reports, routes, personnel...">
             </div>
 
-            <a href="{{ route('admin.notifications') }}"
-               class="header-notification"
-               style="text-decoration: none; color: inherit; cursor: pointer;">
+            <div class="top-header-right">
 
-                <i class="fa-regular fa-bell"></i>
-                <span class="header-notification-badge">5 New</span>
+                <div class="header-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
 
-            </a>
-
-            <a href="{{ route('admin.account-settings') }}"
-               class="header-user"
-               style="text-decoration: none; color: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px;">
-
-                <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                     alt="Admin System">
-
-                <div class="header-user-info">
-                    <span class="header-user-name">Admin System</span>
-                    <span class="header-user-role">ID: #ADM-009 • Root Level</span>
+                    <input
+                        type="text"
+                        id="globalSearch"
+                        placeholder="Search reports, routes, personnel..."
+                        aria-label="Search collection routes"
+                    >
                 </div>
 
-            </a>
+                <a href="{{ route('admin.notifications') }}"
+                   class="header-notification">
 
-        </div>
-    </header>
+                    <i class="fa-regular fa-bell"></i>
+
+                    <span class="header-notification-badge">
+                        {{ $stats['today_alerts'] ?? 0 }} New
+                    </span>
+
+                </a>
+
+                <a href="{{ route('admin.account-settings') }}"
+                   class="header-user">
+
+                    <img
+                        src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                        alt="Admin System"
+                    >
+
+                    <div class="header-user-info">
+                        <span class="header-user-name">Admin System</span>
+                        <span class="header-user-role">ID: #ADM-009 • Root Level</span>
+                    </div>
+
+                </a>
+
+            </div>
+        </header>
 
     <main class="content-area">
 

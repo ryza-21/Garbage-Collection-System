@@ -135,45 +135,62 @@
     </aside>
 
     <div class="main-wrapper">
-     <header class="top-header" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background: #ffffff; border-bottom: 1px solid #e2e8f0; width: 100%; box-sizing: border-box;">
-    <!-- Left Section: Toggle & Title -->
-    <div class="top-header-left" style="display: flex; align-items: center; gap: 15px;">
-        <button class="menu-toggle-btn" id="menuToggleBtn" type="button"
-                aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false"
-                style="background: none; border: none; font-size: 18px; cursor: pointer; color: #334155;">
-            <i class="fa-solid fa-bars" aria-hidden="true"></i>
-        </button>
-        <h1 class="page-title-main" style="font-size: 16px; font-weight: 700; color: #1e293b; margin: 0;">ADMIN CONTROL CENTER</h1>
-    </div>
+        <header class="top-header">
 
-    <!-- Right Section: Search, Notifications, and Profile -->
-    <div class="top-header-right" style="display: flex; align-items: center; gap: 20px;">
-        <!-- Search Box -->
-        <div class="header-search" style="position: relative; display: flex; align-items: center;">
-            <i class="fa-solid fa-magnifying-glass" aria-hidden="true" style="position: absolute; left: 12px; color: #94a3b8; font-size: 14px;"></i>
-            <input type="search" id="headerSearchInput"
-                   aria-label="Search reports"
-                   placeholder="Search reports, residents, areas..."
-                   style="padding: 8px 12px 8px 35px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; width: 240px; background: #f8fafc;">
-        </div>
+            <div class="top-header-left">
 
-        <!-- Notification Bell -->
-        <a href="{{ route('admin.notifications') }}" class="header-notification" style="position: relative; text-decoration: none; color: #334155; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; background: #f1f5f9; border-radius: 50%;">
-            <i class="fa-regular fa-bell" style="font-size: 16px;"></i>
-            <span class="header-notification-badge" style="position: absolute; top: -4px; right: -4px; background-color: #ef4444; color: white; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 10px; line-height: 1;">5</span>
-        </a>
+                <button type="button"
+                        class="menu-toggle-btn"
+                        id="menuToggleBtn"
+                        aria-label="Open navigation menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
 
-        <!-- Admin Profile Info -->
-        <a href="{{ route('admin.account-settings') }}" class="header-user" style="text-decoration: none; color: inherit; cursor: pointer; display: flex; align-items: center; gap: 12px; border-left: 1px solid #e2e8f0; padding-left: 15px;">
-            <img src="{{ $user->avatar ?? 'https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg' }}" alt="Admin System" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover;">
-            <div class="header-user-info" style="display: flex; flex-direction: column;">
-                <span class="header-user-name" style="font-size: 13px; font-weight: 700; color: #1e293b;">{{ $user->name ?? 'Admin System' }}</span>
-                <span class="header-user-role" style="font-size: 11px; color: #64748b;">ID: #ADM-{{ $user->id ?? '009' }} &bull; Root Level</span>
+                <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
+
             </div>
-        </a>
-    </div>
-</header>
 
+            <div class="top-header-right">
+
+                <div class="header-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+
+                    <input
+                        type="text"
+                        id="globalSearch"
+                        placeholder="Search reports, routes, personnel..."
+                        aria-label="Search collection routes"
+                    >
+                </div>
+
+                <a href="{{ route('admin.notifications') }}"
+                   class="header-notification">
+
+                    <i class="fa-regular fa-bell"></i>
+
+                    <span class="header-notification-badge">
+                        {{ $stats['today_alerts'] ?? 0 }} New
+                    </span>
+
+                </a>
+
+                <a href="{{ route('admin.account-settings') }}"
+                   class="header-user">
+
+                    <img
+                        src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                        alt="Admin System"
+                    >
+
+                    <div class="header-user-info">
+                        <span class="header-user-name">Admin System</span>
+                        <span class="header-user-role">ID: #ADM-009 • Root Level</span>
+                    </div>
+
+                </a>
+
+            </div>
+        </header>
         <main class="content-area">
             
             <h1 class="page-title">Account Settings</h1>

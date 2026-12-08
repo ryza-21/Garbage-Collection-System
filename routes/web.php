@@ -33,12 +33,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
-    // Admin-only routes
+    // ==========================================
+    // ADMIN ROUTES
+    // ==========================================
+
     Route::middleware('role:admin')
         ->prefix('admin')
         ->name('admin.')
         ->group(function () {
 
+            // Dashboard
             Route::get('/dashboard', [AdminController::class, 'dashboard'])
                 ->name('dashboard');
 
@@ -72,75 +76,98 @@ Route::middleware('auth')->group(function () {
             Route::get('/collection-monitoring', [AdminController::class, 'collectionMonitoring'])
                 ->name('collection-monitoring');
 
-            Route::post('/collection-monitoring', [AdminController::class, 'storeCollectionMonitoring'])
-                ->name('collection-monitoring.store');
+            Route::put('/collection-monitoring/{monitoring}', [AdminController::class, 'updateCollectionMonitoring'])
+                ->name('collection-monitoring.update');
 
             // Collection Alerts
             Route::get('/collection-alerts', [AdminController::class, 'collectionAlerts'])
                 ->name('collection-alerts');
+
             Route::post('/collection-alerts', [AdminController::class, 'storeCollectionAlert'])
-             ->name('collection-alerts.store');
+                ->name('collection-alerts.store');
+
             // Problem Reports
             Route::get('/problem-reports', [AdminController::class, 'problemReports'])
                 ->name('problem-reports');
 
             // Action Resolution
             Route::get('/action-resolution', [AdminController::class, 'actionResolution'])
-    ->name('action-resolution');
+                ->name('action-resolution');
 
-Route::post('/action-resolution', [AdminController::class, 'storeActionResolution'])
-    ->name('action-resolution.store');
+            Route::post('/action-resolution', [AdminController::class, 'storeActionResolution'])
+                ->name('action-resolution.store');
+
             // Service History
             Route::get('/service-history', [AdminController::class, 'serviceHistory'])
                 ->name('service-history');
 
-           // Notifications
-Route::get('/notifications', [AdminController::class, 'notifications'])
-    ->name('notifications');
+            // Admin Notifications
+            Route::get('/notifications', [AdminController::class, 'notifications'])
+                ->name('notifications');
 
-Route::post('/notifications/{report}/read', [AdminController::class, 'markNotificationRead'])
-    ->name('notifications.read');
+            Route::post('/notifications/{report}/read', [AdminController::class, 'markNotificationRead'])
+                ->name('notifications.read');
 
-Route::post('/notifications/read-all', [AdminController::class, 'markAllNotificationsRead'])
-    ->name('notifications.read-all');
+            Route::post('/notifications/read-all', [AdminController::class, 'markAllNotificationsRead'])
+                ->name('notifications.read-all');
 
-Route::post('/notifications/{report}/clear', [AdminController::class, 'clearNotification'])
-    ->name('notifications.clear');
+            Route::post('/notifications/{report}/clear', [AdminController::class, 'clearNotification'])
+                ->name('notifications.clear');
 
-Route::post('/notifications/clear-read', [AdminController::class, 'clearReadNotifications'])
-    ->name('notifications.clear-read');
+            Route::post('/notifications/clear-read', [AdminController::class, 'clearReadNotifications'])
+                ->name('notifications.clear-read');
 
             // Account Settings
             Route::get('/account-settings', [AdminController::class, 'accountSettings'])
                 ->name('account-settings');
+
         });
 
-    // User-only routes
+    // ==========================================
+    // USER / RESIDENT ROUTES
+    // ==========================================
+
     Route::middleware('role:user')
         ->prefix('user')
         ->name('user.')
         ->group(function () {
-Route::get('/dashboard/data', [UserController::class, 'dashboardData'])
-    ->name('dashboard.data');
+
+            // Dashboard
             Route::get('/dashboard', [UserController::class, 'dashboard'])
                 ->name('dashboard');
 
+            Route::get('/dashboard/data', [UserController::class, 'dashboardData'])
+                ->name('dashboard.data');
+
+            // Collection Schedule
             Route::get('/collection', [UserController::class, 'collection'])
                 ->name('collection');
 
+            // Report Collection Problem
             Route::get('/report-problem', [UserController::class, 'reportProblem'])
                 ->name('report-problem');
 
             Route::post('/report-problem', [UserController::class, 'submitReportProblem'])
                 ->name('report-problem.submit');
 
+            // My Reports
             Route::get('/reports', [UserController::class, 'reports'])
                 ->name('reports');
 
+            // Collection Alerts
             Route::get('/collection-alerts', [UserController::class, 'userCollectionAlerts'])
                 ->name('collection-alerts');
 
+            Route::get('/collection-alerts/poll', [UserController::class, 'pollCollectionAlerts'])
+                ->name('collection-alerts.poll');
+
+            Route::post('/collection-alerts/{alertId}/read', [UserController::class, 'markCollectionAlertAsRead'])
+                ->name('collection-alerts.read');
+
+            // Account Settings
             Route::get('/account-settings', [UserController::class, 'accountSettings'])
                 ->name('accountsettings');
+
         });
+
 });

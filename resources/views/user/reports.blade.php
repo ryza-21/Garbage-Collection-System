@@ -51,10 +51,13 @@
                                 <i class="fa-regular fa-calendar sidebar-icon"></i>
                                 <span>My Collection</span>
                             </a>
-                            <a href="{{ route('user.report-problem') }}" class="sidebar-nav-link flex items-center space-x-3 {{ request()->routeIs('user.report-problem') ? 'active' : '' }}">
-                                <i class="fa-regular fa-circle-exclamation sidebar-icon"></i>
-                                <span>Report Collection Problem</span>
-                            </a>
+                             <a href="{{ route('user.report-problem') }}"
+                           class="sidebar-nav-link flex items-center space-x-3 {{ request()->routeIs('user.report-problem') ? 'active' : '' }}">
+
+                            <i class="fa-solid fa-circle-exclamation sidebar-icon"></i>
+                            <span>Report Collection Problem</span>
+
+                        </a>
                             <a href="{{ route('user.reports') }}" class="sidebar-nav-link flex items-center space-x-3 {{ request()->routeIs('user.reports') ? 'active' : '' }}">
                                 <i class="fa-regular fa-folder sidebar-icon"></i>
                                 <span>My Reports</span>

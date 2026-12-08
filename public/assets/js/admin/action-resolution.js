@@ -1,194 +1,183 @@
-'use strict';
 
-const dataElement = document.getElementById('actionData');
+document.addEventListener('DOMContentLoaded', function () {
+    // Views
+    const listView = document.getElementById('listViewSection');
+    const formView = document.getElementById('formViewSection');
 
-const actionData = dataElement
-    ? JSON.parse(dataElement.textContent)
-    : [];
+    const recordActionBtn = document.getElementById('recordActionBtn');
+    const backToListBtn = document.getElementById('backToListBtn');
 
-const listViewSection = document.getElementById('listViewSection');
-const formViewSection = document.getElementById('formViewSection');
-const actionsTableBody = document.getElementById('actionsTableBody');
+    // Table and filters
+    const tableBody = document.getElementById('actionsTableBody');
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const dateFilter = document.getElementById('dateFilter');
 
-const actionForm = document.getElementById('actionForm');
+    // Form fields
+    const actionForm = document.getElementById('actionForm');
+    const reportSelect = document.getElementById('formReportId');
+    const problemInput = document.getElementById('formProblem');
+    const zoneInput = document.getElementById('formZone');
+    const reportDateInput = document.getElementById('formReportDate');
+    const clearFormBtn = document.getElementById('clearFormBtn');
+    const actionDateInput = document.getElementById('formDate');
 
-const searchInput = document.getElementById('searchInput');
-const statusFilter = document.getElementById('statusFilter');
-const dateFilter = document.getElementById('dateFilter');
+    // Read saved records from Laravel.
+    const dataElement = document.getElementById('actionData');
+    let actionData = [];
 
-const recordActionBtn = document.getElementById('recordActionBtn');
-const backToListBtn = document.getElementById('backToListBtn');
-const clearFormBtn = document.getElementById('clearFormBtn');
-
-const formReportId = document.getElementById('formReportId');
-const formProblem = document.getElementById('formProblem');
-const formZone = document.getElementById('formZone');
-const formReportDate = document.getElementById('formReportDate');
-const formAction = document.getElementById('formAction');
-const formActionDetails = document.getElementById('formActionDetails');
-const formDate = document.getElementById('formDate');
-const formStatus = document.getElementById('formStatus');
-const formResolutionDetails = document.getElementById('formResolutionDetails');
-
-function showListView() {
-    listViewSection.classList.add('active');
-    formViewSection.classList.remove('active');
-}
-
-function showFormView(item = null) {
-    listViewSection.classList.remove('active');
-    formViewSection.classList.add('active');
-
-    actionForm.reset();
-
-    if (item) {
-        formReportId.value = item.id || '';
-        formProblem.value = item.problem || '';
-        formZone.value = item.zone || '';
-        formReportDate.value = item.reportDateValue || '';
-        formAction.value = item.action || '';
-        formActionDetails.value = item.actionDetails || '';
-        formDate.value = item.dateValue || '';
-        formStatus.value = item.status || '';
-        formResolutionDetails.value = item.resolutionDetails || '';
+    try {
+        actionData = JSON.parse(dataElement?.textContent || '[]');
+    } catch (error) {
+        console.error('Unable to load action records:', error);
     }
-}
 
-function renderTable() {
-    if (!actionsTableBody) return;
+    // Switch between list and form.
+    function showList() {
+        listView?.classList.add('active');
+        formView?.classList.remove('active');
+    }
 
-    const searchValue = searchInput.value.trim().toLowerCase();
-    const selectedStatus = statusFilter.value;
-    const selectedDate = dateFilter.value;
+    function showForm() {
+        listView?.classList.remove('active');
+        formView?.classList.add('active');
+    }
 
-    actionsTableBody.innerHTML = '';
-
-    const filtered = actionData.filter(item => {
-        const matchesSearch =
-            String(item.id || '').toLowerCase().includes(searchValue) ||
-            String(item.problem || '').toLowerCase().includes(searchValue) ||
-            String(item.action || '').toLowerCase().includes(searchValue);
-
-        const matchesStatus =
-            selectedStatus === 'all' ||
-            item.status === selectedStatus;
-
-        const matchesDate =
-            selectedDate === 'all' ||
-            item.date === selectedDate;
-
-        return matchesSearch && matchesStatus && matchesDate;
+    recordActionBtn?.addEventListener('click', function () {
+        showForm();
     });
 
-    if (filtered.length === 0) {
-        const row = document.createElement('tr');
+    backToListBtn?.addEventListener('click', function () {
+        showList();
+    });
+
+    // Safely create table cells.
+    function createCell(value) {
         const cell = document.createElement('td');
-
-        cell.colSpan = 5;
-        cell.style.textAlign = 'center';
-        cell.style.color = '#94A3B8';
-        cell.style.padding = '24px';
-        cell.textContent = 'No matching records found.';
-
-        row.appendChild(cell);
-        actionsTableBody.appendChild(row);
-        return;
+        cell.textContent = value || '—';
+        return cell;
     }
 
-    filtered.forEach(item => {
-        const row = document.createElement('tr');
-        row.style.cursor = 'pointer';
+    // Display saved action records.
+    function renderTable(records) {
+        if (!tableBody) return;
 
-        const values = [
-            [item.id, 'report-id'],
-            [item.problem, ''],
-            [item.action, ''],
-            [item.date, '']
-        ];
+        tableBody.replaceChildren();
 
-        values.forEach(([value, className]) => {
+        if (!records.length) {
+            const row = document.createElement('tr');
             const cell = document.createElement('td');
-            cell.textContent = value || '';
 
-            if (className) {
-                cell.className = className;
-            }
+            cell.colSpan = 5;
+            cell.textContent = 'No action records found. Click "Record New Action" to record an action for a submitted report.';
+            cell.style.textAlign = 'center';
+            cell.style.padding = '25px';
 
             row.appendChild(cell);
+            tableBody.appendChild(row);
+            return;
+        }
+
+        records.forEach(function (item) {
+            const row = document.createElement('tr');
+
+            row.appendChild(createCell(item.id));
+            row.appendChild(createCell(item.problem));
+            row.appendChild(createCell(item.action));
+            row.appendChild(createCell(item.date));
+            row.appendChild(createCell(item.status));
+
+            tableBody.appendChild(row);
+        });
+    }
+
+    // Search and filter records.
+    function filterRecords() {
+        const searchTerm = searchInput?.value.toLowerCase().trim() || '';
+        const selectedStatus = statusFilter?.value || 'all';
+        const selectedDate = dateFilter?.value || 'all';
+
+        const filtered = actionData.filter(function (item) {
+            const searchableText = [
+                item.id,
+                item.problem,
+                item.zone,
+                item.action,
+                item.status,
+                item.actionDetails,
+                item.resolutionDetails
+            ].join(' ').toLowerCase();
+
+            const matchesSearch = searchableText.includes(searchTerm);
+
+            const matchesStatus =
+                selectedStatus === 'all' ||
+                item.status === selectedStatus;
+
+            const matchesDate =
+                selectedDate === 'all' ||
+                item.date === selectedDate;
+
+            return matchesSearch && matchesStatus && matchesDate;
         });
 
-        const statusCell = document.createElement('td');
-        const statusBadge = document.createElement('span');
+        renderTable(filtered);
+    }
 
-        statusBadge.className =
-            `badge-status ${item.statusClass || ''}`;
+    searchInput?.addEventListener('input', filterRecords);
+    statusFilter?.addEventListener('change', filterRecords);
+    dateFilter?.addEventListener('change', filterRecords);
 
-        statusBadge.textContent = item.status || '';
+    // Automatically fill report information.
+    function fillReportDetails() {
+        if (!reportSelect) return;
 
-        statusCell.appendChild(statusBadge);
-        row.appendChild(statusCell);
+        const selectedOption =
+            reportSelect.options[reportSelect.selectedIndex];
 
-        row.addEventListener('click', () => {
-            showFormView(item);
-        });
+        if (!selectedOption || !selectedOption.value) {
+            if (problemInput) problemInput.value = '';
+            if (zoneInput) zoneInput.value = '';
+            if (reportDateInput) reportDateInput.value = '';
+            return;
+        }
 
-        actionsTableBody.appendChild(row);
+        if (problemInput) {
+            problemInput.value = selectedOption.dataset.problem || '';
+        }
+
+        if (zoneInput) {
+            zoneInput.value = selectedOption.dataset.zone || '';
+        }
+
+        if (reportDateInput) {
+            reportDateInput.value =
+                selectedOption.dataset.reportDate || '';
+        }
+    }
+
+    reportSelect?.addEventListener('change', fillReportDetails);
+
+    // Restore selected report after validation errors.
+    if (reportSelect?.value) {
+        fillReportDetails();
+    }
+
+    // Clear form.
+    clearFormBtn?.addEventListener('click', function () {
+        actionForm?.reset();
+
+        if (reportSelect) reportSelect.value = '';
+        if (problemInput) problemInput.value = '';
+        if (zoneInput) zoneInput.value = '';
+        if (reportDateInput) reportDateInput.value = '';
+
+        if (actionDateInput) {
+            actionDateInput.value =
+                new Date().toISOString().slice(0, 10);
+        }
     });
-}
 
-if (recordActionBtn) {
-    recordActionBtn.addEventListener('click', () => {
-        showFormView();
-    });
-}
-
-if (backToListBtn) {
-    backToListBtn.addEventListener('click', showListView);
-}
-
-if (clearFormBtn) {
-    clearFormBtn.addEventListener('click', () => {
-        actionForm.reset();
-    });
-}
-
-if (searchInput) {
-    searchInput.addEventListener('input', renderTable);
-}
-
-if (statusFilter) {
-    statusFilter.addEventListener('change', renderTable);
-}
-
-if (dateFilter) {
-    dateFilter.addEventListener('change', renderTable);
-}
-
-// Mobile sidebar
-const menuToggleBtn = document.getElementById('menuToggleBtn');
-const sidebar = document.getElementById('sidebar');
-const sidebarOverlay = document.getElementById('sidebarOverlay');
-
-function openMobileSidebar() {
-    if (sidebar) sidebar.classList.add('mobile-open');
-    if (sidebarOverlay) sidebarOverlay.classList.add('active');
-}
-
-function closeMobileSidebar() {
-    if (sidebar) sidebar.classList.remove('mobile-open');
-    if (sidebarOverlay) sidebarOverlay.classList.remove('active');
-}
-
-if (menuToggleBtn) {
-    menuToggleBtn.addEventListener('click', openMobileSidebar);
-}
-
-if (sidebarOverlay) {
-    sidebarOverlay.addEventListener('click', closeMobileSidebar);
-}
-
-document.querySelectorAll('.nav-item').forEach(nav => {
-    nav.addEventListener('click', closeMobileSidebar);
+    // Initial table display.
+    renderTable(actionData);
 });
-
-renderTable();

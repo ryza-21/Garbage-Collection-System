@@ -1,0 +1,24 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('barangays', function (Blueprint $table) {
+            $table->id();
+            $table->string('psgc_code', 20)->unique();
+            $table->string('barangay_name', 191)->unique();
+            $table->string('status', 20)->default('Active');
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('barangays');
+    }
+};

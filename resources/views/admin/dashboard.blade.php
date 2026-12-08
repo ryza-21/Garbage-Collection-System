@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,7 +22,6 @@
     <aside class="sidebar" id="sidebar">
 
         <div>
-
             <div class="sidebar-logo">
                 <div class="sidebar-logo-icon">
                     <i class="fa-solid fa-trash-can"></i>
@@ -35,9 +33,11 @@
             </div>
 
             <div class="profile-card">
-                <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                     alt="Admin Profile"
-                     class="profile-avatar">
+                <img
+                    src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                    alt="Admin Profile"
+                    class="profile-avatar"
+                >
 
                 <div class="profile-info">
                     <span class="profile-name">Admin Panel</span>
@@ -132,47 +132,46 @@
             </ul>
         </div>
 
-        <form method="POST"
-              action="{{ route('logout') }}"
-              style="margin: 0; padding: 0; width: 100%;">
+         <form method="POST"
+          action="{{ route('logout') }}"
+          style="margin: 0; padding: 0; width: 100%;">
 
-            @csrf
+        @csrf
 
-            <button type="submit"
-                    class="profile-card"
-                    style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px; transition: background 0.2s;"
-                    onmouseover="this.style.background='#1D8085'"
-                    onmouseout="this.style.background='#217B80'"
-                    title="Click to Logout">
+        <button type="submit"
+                class="profile-card"
+                style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px;">
 
-                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
 
-                    <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                         alt="Admin Profile"
-                         class="profile-avatar">
+                <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                     alt="Admin Profile"
+                     class="profile-avatar">
 
-                    <div class="profile-info"
-                         style="display: flex; flex-direction: column; text-align: left;">
+                <div class="profile-info"
+                     style="display: flex; flex-direction: column; text-align: left;">
 
-                        <span class="profile-name"
-                              style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">
-                            Admin Panel
-                        </span>
+                    <span class="profile-name"
+                          style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">
+                        Admin Panel
+                    </span>
 
-                        <span class="profile-role"
-                              style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">
-                            System Administrator
-                        </span>
+                    <span class="profile-role"
+                          style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">
+                        System Administrator
+                    </span>
 
-                    </div>
                 </div>
 
-                <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                </div>
+            </div>
 
-            </button>
-        </form>
+            <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </div>
+
+        </button>
+
+    </form>
 
     </aside>
 
@@ -198,15 +197,16 @@
                 <div class="header-search">
                     <i class="fa-solid fa-magnifying-glass"></i>
 
-                    <input type="text"
-                           id="globalSearch"
-                           placeholder="Search reports, routes, personnel..."
-                           aria-label="Search collection routes">
+                    <input
+                        type="text"
+                        id="globalSearch"
+                        placeholder="Search reports, routes, personnel..."
+                        aria-label="Search collection routes"
+                    >
                 </div>
 
                 <a href="{{ route('admin.notifications') }}"
-                   class="header-notification"
-                   style="text-decoration: none; color: inherit; cursor: pointer;">
+                   class="header-notification">
 
                     <i class="fa-regular fa-bell"></i>
 
@@ -217,11 +217,12 @@
                 </a>
 
                 <a href="{{ route('admin.account-settings') }}"
-                   class="header-user"
-                   style="text-decoration: none; color: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px;">
+                   class="header-user">
 
-                    <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                         alt="Admin System">
+                    <img
+                        src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                        alt="Admin System"
+                    >
 
                     <div class="header-user-info">
                         <span class="header-user-name">Admin System</span>
@@ -239,79 +240,109 @@
 
             <div class="stats-grid">
 
-                <div class="stat-card">
+                <!-- Today's Collection Areas -->
+                <div class="stat-card stat-green">
 
-                    <div class="stat-card-header green">
-                        Today's Collection Areas
-                    </div>
-
-                    <div class="stat-card-body">
-                        <div class="stat-card-num">
-                            {{ $stats['active_routes'] ?? 0 }}
+                    <div class="stat-card-top">
+                        <div class="stat-card-heading">
+                            <span class="stat-card-label">Today's Collection Areas</span>
+                            <span class="stat-card-description">Active Routes</span>
                         </div>
 
-                        <div class="stat-card-sub">
-                            Active Routes
+                        <div class="stat-card-icon">
+                            <i class="fa-solid fa-map-location-dot"></i>
                         </div>
                     </div>
 
-                </div>
-
-                <div class="stat-card">
-
-                    <div class="stat-card-header teal">
-                        Active Collection Activities
+                    <div class="stat-card-num">
+                        {{ $stats['active_routes'] ?? 0 }}
                     </div>
 
-                    <div class="stat-card-body">
-                        <div class="stat-card-num">
-                            {{ $stats['active_activities'] ?? 0 }}
-                        </div>
-
-                        <div class="stat-card-sub">
-                            Trucks on Route
-                        </div>
+                    <div class="stat-card-bottom">
+                        <span>Collection Areas</span>
+                        <i class="fa-solid fa-arrow-trend-up"></i>
                     </div>
 
                 </div>
 
-                <div class="stat-card">
+                <!-- Active Collection Activities -->
+                <div class="stat-card stat-teal">
 
-                    <div class="stat-card-header orange">
-                        New Resident Reports
+                    <div class="stat-card-top">
+                        <div class="stat-card-heading">
+                            <span class="stat-card-label">Active Collection Activities</span>
+                            <span class="stat-card-description">Trucks on Route</span>
+                        </div>
+
+                        <div class="stat-card-icon">
+                            <i class="fa-solid fa-truck-fast"></i>
+                        </div>
                     </div>
 
-                    <div class="stat-card-body">
-                        <div class="stat-card-num">
-                            {{ $stats['new_reports'] ?? 0 }}
-                        </div>
+                    <div class="stat-card-num">
+                        {{ $stats['active_activities'] ?? 0 }}
+                    </div>
 
-                        <div class="stat-card-sub">
-                            Require Review
-                        </div>
+                    <div class="stat-card-bottom">
+                        <span>Ongoing Activities</span>
+                        <i class="fa-solid fa-truck"></i>
                     </div>
 
                 </div>
 
-                <div class="stat-card">
+                <!-- New Resident Reports -->
+                <div class="stat-card stat-orange">
 
-                    <div class="stat-card-header red">
-                        Pending Actions
+                    <div class="stat-card-top">
+                        <div class="stat-card-heading">
+                            <span class="stat-card-label">New Resident Reports</span>
+                            <span class="stat-card-description">Require Review</span>
+                        </div>
+
+                        <div class="stat-card-icon">
+                            <i class="fa-solid fa-file-circle-exclamation"></i>
+                        </div>
                     </div>
 
-                    <div class="stat-card-body">
-                        <div class="stat-card-num">
-                            {{ $stats['pending_actions'] ?? 0 }}
+                    <div class="stat-card-num">
+                        {{ $stats['new_reports'] ?? 0 }}
+                    </div>
+
+                    <div class="stat-card-bottom">
+                        <span>New Submissions</span>
+                        <i class="fa-solid fa-file-lines"></i>
+                    </div>
+
+                </div>
+
+                <!-- Pending Actions -->
+                <div class="stat-card stat-red">
+
+                    <div class="stat-card-top">
+                        <div class="stat-card-heading">
+                            <span class="stat-card-label">Pending Actions</span>
+                            <span class="stat-card-description">Pending Resolutions</span>
                         </div>
 
-                        <div class="stat-card-sub">
-                            Pending Resolutions
+                        <div class="stat-card-icon">
+                            <i class="fa-solid fa-clipboard-list"></i>
                         </div>
+                    </div>
+
+                    <div class="stat-card-num">
+                        {{ $stats['pending_actions'] ?? 0 }}
+                    </div>
+
+                    <div class="stat-card-bottom">
+                        <span>Actions to Review</span>
+                        <i class="fa-solid fa-clock"></i>
                     </div>
 
                 </div>
 
             </div>
+
+            <!-- Dashboard Main Content -->
 
             <div class="dashboard-grid">
 
@@ -338,27 +369,39 @@
                             </thead>
 
                             <tbody id="collectionTableBody">
+
                                 @forelse($collectionRoutes as $route)
+
                                     <tr>
                                         <td>{{ $route->area ?? 'N/A' }}</td>
+
                                         <td>{{ $route->route_number ?? 'N/A' }}</td>
+
                                         <td>
                                             <span class="status-badge {{ strtolower($route->status ?? 'pending') }}">
                                                 {{ $route->status ?? 'Pending' }}
                                             </span>
                                         </td>
+
                                         <td>
                                             {{ $route->progress ?? 0 }}%
                                         </td>
-                                        <td>{{ $route->team ?? 'Not assigned' }}</td>
+
+                                        <td>
+                                            {{ $route->team ?? 'Not assigned' }}
+                                        </td>
                                     </tr>
+
                                 @empty
+
                                     <tr>
-                                        <td colspan="5" style="text-align:center; padding:25px;">
+                                        <td colspan="5" class="table-empty-state">
                                             No collection routes found.
                                         </td>
                                     </tr>
+
                                 @endforelse
+
                             </tbody>
 
                         </table>
@@ -395,16 +438,18 @@
                                     </div>
                                 </div>
 
-                                <button type="button"
-                                        class="btn-review"
-                                        data-report-title="{{ 'Report #' . ($report->report_id ?? $report->id) }}"
-                                        data-report-problem="{{ $report->problem ?? 'No problem specified' }}"
-                                        data-report-zone="{{ $report->zone ?? 'No area specified' }}"
-                                        onclick="openReportModal(
-                                            this.dataset.reportTitle,
-                                            this.dataset.reportProblem,
-                                            this.dataset.reportZone
-                                        )">
+                                <button
+                                    type="button"
+                                    class="btn-review"
+                                    data-report-title="{{ 'Report #' . ($report->report_id ?? $report->id) }}"
+                                    data-report-problem="{{ $report->problem ?? 'No problem specified' }}"
+                                    data-report-zone="{{ $report->zone ?? 'No area specified' }}"
+                                    onclick="openReportModal(
+                                        this.dataset.reportTitle,
+                                        this.dataset.reportProblem,
+                                        this.dataset.reportZone
+                                    )"
+                                >
                                     Review
                                 </button>
 
@@ -412,7 +457,7 @@
 
                         @empty
 
-                            <p style="padding: 12px 0;">
+                            <p class="dashboard-empty-message">
                                 No new resident reports found.
                             </p>
 
@@ -456,7 +501,7 @@
 
                             @empty
 
-                                <p style="padding: 12px 0;">
+                                <p class="dashboard-empty-message">
                                     No recent updates available.
                                 </p>
 
@@ -490,13 +535,13 @@
                     Item Details
                 </span>
 
-                <button type="button"
-                        id="closeModalIcon"
-                        aria-label="Close dialog"
-                        style="cursor:pointer;background:none;border:none;color:var(--text-muted);font-size:17px;">
-
+                <button
+                    type="button"
+                    id="closeModalIcon"
+                    class="modal-close-icon"
+                    aria-label="Close dialog"
+                >
                     <i class="fa-solid fa-xmark"></i>
-
                 </button>
 
             </div>
@@ -517,17 +562,17 @@
 
     <!-- Database Data for JavaScript -->
 
-  <script type="application/json" id="collectionRoutesData">
-    {!! json_encode($collectionRoutes ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}
-</script>
+    <script type="application/json" id="collectionRoutesData">
+        {!! json_encode($collectionRoutes ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}
+    </script>
 
-<script>
-    window.collectionRoutes = JSON.parse(
-        document.getElementById('collectionRoutesData').textContent
-    );
-</script>
+    <script>
+        window.collectionRoutes = JSON.parse(
+            document.getElementById('collectionRoutesData').textContent
+        );
+    </script>
 
-<script src="{{ asset('assets/js/admin/dashboard.js') }}"></script>
+    <script src="{{ asset('assets/js/admin/dashboard.js') }}"></script>
 
 </body>
 </html>

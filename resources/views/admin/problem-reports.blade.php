@@ -34,7 +34,8 @@
 
         <div class="profile-card">
             <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                 alt="Admin profile" class="profile-avatar">
+                 alt="Admin profile"
+                 class="profile-avatar">
 
             <div class="profile-info">
                 <span class="profile-name">Admin Panel</span>
@@ -130,12 +131,14 @@
     <form method="POST" action="{{ route('logout') }}" style="margin:0; padding:0; width:100%;">
         @csrf
 
-        <button type="submit" class="profile-card"
+        <button type="submit"
+                class="profile-card"
                 style="margin-bottom:0; width:100%; border:none; background:#217B80; cursor:pointer; display:flex; align-items:center; justify-content:space-between; text-align:left; padding:12px 14px; border-radius:12px;">
 
             <div style="display:flex; align-items:center; gap:12px; min-width:0;">
                 <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                     alt="Admin Profile" class="profile-avatar">
+                     alt="Admin Profile"
+                     class="profile-avatar">
 
                 <div class="profile-info" style="display:flex; flex-direction:column; text-align:left;">
                     <span class="profile-name" style="color:#FFFFFF; font-size:13.5px; font-weight:700;">
@@ -158,57 +161,76 @@
 
 <div class="main-wrapper">
 
-    <header class="top-header">
+           <header class="top-header">
 
-        <div class="top-header-left">
-            <button class="menu-toggle-btn" id="menuToggleBtn"
-                    type="button"
-                    aria-label="Open navigation menu"
-                    aria-controls="sidebar"
-                    aria-expanded="false">
-                <i class="fa-solid fa-bars"></i>
-            </button>
+            <div class="top-header-left">
 
-            <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
-        </div>
+                <button type="button"
+                        class="menu-toggle-btn"
+                        id="menuToggleBtn"
+                        aria-label="Open navigation menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
 
-        <div class="top-header-right">
+                <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
 
-            <div class="header-search">
-                <i class="fa-solid fa-magnifying-glass"></i>
-
-                <input type="search"
-                       id="headerSearchInput"
-                       aria-label="Search reports"
-                       placeholder="Search reports, residents, areas...">
             </div>
 
-            <a href="{{ route('admin.notifications') }}"
-               class="header-notification"
-               style="text-decoration:none; color:inherit; cursor:pointer;">
+            <div class="top-header-right">
 
-                <i class="fa-regular fa-bell"></i>
-                <span class="header-notification-badge">5 New</span>
-            </a>
+                <div class="header-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
 
-            <!-- FIXED ROUTE NAME -->
-            <a href="{{ route('admin.account-settings') }}"
-               class="header-user"
-               style="text-decoration:none; color:inherit; cursor:pointer; display:flex; align-items:center; gap:10px;">
-
-                <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                     alt="Admin System">
-
-                <div class="header-user-info">
-                    <span class="header-user-name">Admin System</span>
-                    <span class="header-user-role">ID: #ADM-009 • Root Level</span>
+                    <input
+                        type="text"
+                        id="globalSearch"
+                        placeholder="Search reports, routes, personnel..."
+                        aria-label="Search collection routes"
+                    >
                 </div>
-            </a>
 
-        </div>
-    </header>
+                <a href="{{ route('admin.notifications') }}"
+                   class="header-notification">
+
+                    <i class="fa-regular fa-bell"></i>
+
+                    <span class="header-notification-badge">
+                        {{ $stats['today_alerts'] ?? 0 }} New
+                    </span>
+
+                </a>
+
+                <a href="{{ route('admin.account-settings') }}"
+                   class="header-user">
+
+                    <img
+                        src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                        alt="Admin System"
+                    >
+
+                    <div class="header-user-info">
+                        <span class="header-user-name">Admin System</span>
+                        <span class="header-user-role">ID: #ADM-009 • Root Level</span>
+                    </div>
+
+                </a>
+
+            </div>
+        </header>
 
     <main class="content-area">
+
+        @if(session('success'))
+            <div style="padding:12px 16px; margin-bottom:16px; background:#D1FAE5; color:#065F46; border-radius:8px;">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div style="padding:12px 16px; margin-bottom:16px; background:#FEE2E2; color:#991B1B; border-radius:8px;">
+                {{ session('error') }}
+            </div>
+        @endif
 
         <h2 class="content-heading">Collection Problem Reports</h2>
 
@@ -224,13 +246,6 @@
                     style="color:var(--primary); font-size:20px; font-weight:700;">
                     Report List
                 </h3>
-
-                <button class="btn-primary-action"
-                        id="viewDetailsBtn"
-                        type="button"
-                        style="background:var(--primary); color:#FFFFFF; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px;">
-                    View Report Details
-                </button>
             </div>
 
             <div class="filter-row"
@@ -258,7 +273,7 @@
                             style="height:38px; padding:0 14px; border:1px solid var(--border-color); border-radius:8px; background:#F8FAFC; color:var(--text-dark); font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
 
                         <i class="fa-solid fa-sliders"></i>
-                        Filter
+                        Reset Filters
                     </button>
 
                     <div style="position:relative;">
@@ -267,31 +282,41 @@
                                 aria-label="Filter by status"
                                 style="height:38px; padding:0 28px 0 14px; border:1px solid var(--border-color); border-radius:8px; background:#F8FAFC; color:var(--text-dark); font-size:13px; outline:none; cursor:pointer; appearance:none;">
 
-                            <option value="all">Status</option>
+                            <option value="all">All Statuses</option>
                             <option value="New">New</option>
                             <option value="Under Review">Under Review</option>
+                            <option value="Under Verification">Under Verification</option>
                             <option value="Resolved">Resolved</option>
+                            <option value="Closed">Closed</option>
+                            <option value="Escalated">Escalated</option>
+
                         </select>
 
                         <i class="fa-solid fa-chevron-down"
                            style="position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:11px; color:var(--text-muted); pointer-events:none;"></i>
                     </div>
 
+                    {{-- DYNAMIC BARANGAY FILTER --}}
                     <div style="position:relative;">
                         <select id="areaFilter"
                                 class="select-filter"
-                                aria-label="Filter by area"
+                                aria-label="Filter by Barangay"
                                 style="height:38px; padding:0 28px 0 14px; border:1px solid var(--border-color); border-radius:8px; background:#F8FAFC; color:var(--text-dark); font-size:13px; outline:none; cursor:pointer; appearance:none;">
 
-                            <option value="all">Area</option>
-                            <option value="Zone 1-Route A">Zone 1-Route A</option>
-                            <option value="Zone 2-Route B">Zone 2-Route B</option>
-                            <option value="Zone 3-Route C">Zone 3-Route C</option>
+                            <option value="all">All Barangays</option>
+
+                            @foreach($barangays as $barangay)
+                                <option value="{{ $barangay->barangay_name }}">
+                                    {{ $barangay->barangay_name }}
+                                </option>
+                            @endforeach
+
                         </select>
 
                         <i class="fa-solid fa-chevron-down"
                            style="position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:11px; color:var(--text-muted); pointer-events:none;"></i>
                     </div>
+
                 </div>
             </div>
 
@@ -304,7 +329,7 @@
                             <th scope="col">Report ID</th>
                             <th scope="col">Report Date</th>
                             <th scope="col">Resident</th>
-                            <th scope="col">Area</th>
+                            <th scope="col">Barangay</th>
                             <th scope="col">Report Type</th>
                             <th scope="col">Status</th>
                             <th scope="col">Action</th>
@@ -312,12 +337,21 @@
                     </thead>
 
                     <tbody id="reportsTableBody"></tbody>
+
                 </table>
             </div>
+
+            <div id="noReportsMessage"
+                 style="display:none; text-align:center; padding:24px; color:var(--text-muted);">
+                No problem reports found.
+            </div>
+
         </section>
+
     </main>
 </div>
 
+{{-- REPORT DETAILS MODAL --}}
 <div class="modal-container"
      id="detailsModal"
      role="dialog"
@@ -347,8 +381,11 @@
     </div>
 </div>
 
-<!-- Pass database records to JavaScript -->
+{{-- DATABASE RECORDS FOR JAVASCRIPT --}}
 <script type="application/json" id="problemReportsData">@json($reports)</script>
+
+{{-- DYNAMIC BARANGAY DATA FOR JAVASCRIPT --}}
+<script type="application/json" id="barangaysData">@json($barangays->pluck('barangay_name'))</script>
 
 <script src="{{ asset('assets/js/admin/problem-reports.js') }}"></script>
 
