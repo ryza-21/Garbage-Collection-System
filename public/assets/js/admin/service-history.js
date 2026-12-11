@@ -15,7 +15,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         try {
-            return JSON.parse(element.textContent.trim()) || [];
+            const data = JSON.parse(element.textContent.trim());
+            return Array.isArray(data) ? data : [];
         } catch (error) {
             console.error(`Invalid JSON in ${id}:`, error);
             return [];
@@ -26,96 +27,102 @@ document.addEventListener('DOMContentLoaded', function () {
     const analyticsRecords = readJson('serviceAnalyticsData');
 
     // =====================================================
-    // 2. DOM ELEMENTS
+    // 2. ELEMENT REFERENCES
     // =====================================================
 
-    const searchInput = document.getElementById('searchInput');
-    const globalSearch = document.getElementById('globalSearch');
+    const elements = {
+        searchInput: document.getElementById('searchInput'),
+        globalSearch: document.getElementById('globalSearch'),
 
-    const dateRangeFilter = document.getElementById('dateRangeFilter');
-    const recordTypeFilter = document.getElementById('recordTypeFilter');
-    const areaFilter = document.getElementById('areaFilter');
+        dateRangeFilter: document.getElementById('dateRangeFilter'),
+        recordTypeFilter: document.getElementById('recordTypeFilter'),
+        areaFilter: document.getElementById('areaFilter'),
 
-    const customDateRow = document.getElementById('customDateRow');
-    const customStartDate = document.getElementById('customStartDate');
-    const customEndDate = document.getElementById('customEndDate');
+        customDateRow: document.getElementById('customDateRow'),
+        customStartDate: document.getElementById('customStartDate'),
+        customEndDate: document.getElementById('customEndDate'),
 
-    const historyTableBody = document.getElementById('historyTableBody');
-    const entriesText = document.getElementById('entriesText');
+        historyTableBody: document.getElementById('historyTableBody'),
+        entriesText: document.getElementById('entriesText'),
 
-    const previousPage = document.getElementById('previousPage');
-    const nextPage = document.getElementById('nextPage');
-    const currentPage = document.getElementById('currentPage');
+        previousPage: document.getElementById('previousPage'),
+        currentPage: document.getElementById('currentPage'),
+        nextPage: document.getElementById('nextPage'),
 
-    const detailsModal = document.getElementById('detailsModal');
-    const modalContent = document.getElementById('modalContent');
-    const modalTitle = document.getElementById('modalTitle');
+        selectedPeriodLabel: document.getElementById('selectedPeriodLabel'),
 
-    const closeModalBtn = document.getElementById('closeModalBtn');
-    const closeModalIcon = document.getElementById('closeModalIcon');
+        detailsModal: document.getElementById('detailsModal'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalContent: document.getElementById('modalContent'),
+        closeModalIcon: document.getElementById('closeModalIcon'),
+        closeModalBtn: document.getElementById('closeModalBtn'),
+
+        sidebar: document.getElementById('sidebar'),
+        sidebarOverlay: document.getElementById('sidebarOverlay'),
+        menuToggleBtn: document.getElementById('menuToggleBtn')
+    };
+
+    const statIds = {
+        totalActivities: 'totalActivities',
+        completedActivities: 'completedActivities',
+        delayedActivities: 'delayedActivities',
+        pendingActivities: 'pendingActivities',
+        totalProblems: 'totalProblems',
+        resolvedProblems: 'resolvedProblems'
+    };
+
+    const chartInstances = {};
+    const PAGE_SIZE = 10;
+
+    let currentPage = 1;
+    let filteredHistory = [];
 
     // =====================================================
-    // 3. DASHBOARD STATE
+    // 3. GENERAL HELPERS
     // =====================================================
 
-    const ITEMS_PER_PAGE = 10;
-
-    let currentPageNumber = 1;
-    let filteredRecords = [];
-    let chartInstances = {};
-
-    // =====================================================
-    // 4. GENERAL HELPERS
-    // =====================================================
-
-   function normalize(value) {
-    return String(value ?? '')
-        .trim()
-        .toLowerCase()
-        .replace(/[–—−]/g, '-')
-        .replace(/\s+/g, ' ');
-}
-
-    function safeText(value) {
-        return String(value ?? '').trim();
+    function getElement(id) {
+        return document.getElementById(id);
     }
 
-    function escapeHTML(value) {
+    function setText(id, value) {
+        const element = getElement(id);
+
+        if (element) {
+            element.textContent = value;
+        }
+    }
+
+    function normalize(value) {
         return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, ' ');
     }
 
-    function parseDate(value) {
-        if (!value) {
-            return null;
-        }
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (char) {
+            const entities = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
 
-        const date = new Date(value);
-
-        return Number.isNaN(date.getTime()) ? null : date;
-    }
-
-    function dateKey(date) {
-        if (!date) {
-            return '';
-        }
-
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-
-        return `${year}-${month}-${day}`;
+            return entities[char];
+        });
     }
 
     function formatDate(value) {
-        const date = parseDate(value);
+        if (!value) {
+            return '—';
+        }
 
-        if (!date) {
-            return 'Not specified';
+        const date = new Date(String(value).substring(0, 10) + 'T00:00:00');
+
+        if (Number.isNaN(date.getTime())) {
+            return value;
         }
 
         return date.toLocaleDateString('en-US', {
@@ -125,91 +132,236 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function formatNumber(value) {
-        return Number(value || 0).toLocaleString();
-    }
-
-    function getToday() {
-        return dateKey(new Date());
-    }
-
-    function getWeekStart() {
-        const date = new Date();
-        const day = date.getDay();
-
-        // Monday is the first day of the week.
-        const difference = day === 0 ? 6 : day - 1;
-
-        date.setDate(date.getDate() - difference);
-        date.setHours(0, 0, 0, 0);
-
-        return date;
-    }
-
-    function getWeekEnd() {
-        const start = getWeekStart();
-        const end = new Date(start);
-
-        end.setDate(end.getDate() + 6);
-        end.setHours(23, 59, 59, 999);
-
-        return end;
-    }
-
-    function isWithinDateRange(value, start, end) {
-        const date = parseDate(value);
-
-        if (!date) {
-            return false;
-        }
-
-        date.setHours(0, 0, 0, 0);
-
-        return date >= start && date <= end;
-    }
-
-    function getRecordDate(record) {
-        return safeText(record.date || record.activityDate || '');
-    }
-
     function getRecordType(record) {
-        return safeText(record.type || record.record_type || '');
+        return record?.type || record?.record_type || 'Other';
+    }
+
+    function getRecordId(record) {
+        return String(
+            record?.relatedId ??
+            record?.related_id ??
+            ''
+        ).trim();
     }
 
     function getRecordArea(record) {
-        return safeText(record.area || record.area_route || record.zone || '');
+        return String(
+            record?.area ??
+            record?.area_route ??
+            record?.zone ??
+            ''
+        ).trim();
+    }
+
+    function getRecordDate(record) {
+        return record?.date ||
+            record?.activityDate ||
+            record?.activity_date ||
+            '';
+    }
+
+    function getRecordSummary(record) {
+        return record?.summary ||
+            record?.description ||
+            record?.message ||
+            'No description available.';
     }
 
     function getRecordStatus(record) {
-        return normalize(record.status || '');
+        return String(record?.status || '').trim();
     }
 
-    function getRecordOutcome(record) {
-        return normalize(record.outcome || '');
+    function isSameType(first, second) {
+        return normalize(first) === normalize(second);
     }
 
     // =====================================================
-    // 5. RECORD CLASSIFICATION
+    // 4. MATCH HISTORY WITH OPERATIONAL ANALYTICS
     // =====================================================
 
-    function isCollection(record) {
-        return normalize(getRecordType(record)) === 'collection activity';
+    function findAnalyticsRecord(historyRecord) {
+        const historyType = getRecordType(historyRecord);
+        const historyId = getRecordId(historyRecord);
+
+        if (!historyId) {
+            return null;
+        }
+
+        return analyticsRecords.find(function (record) {
+            return (
+                isSameType(getRecordType(record), historyType) &&
+                normalize(getRecordId(record)) === normalize(historyId)
+            );
+        }) || null;
     }
 
-    function isProblem(record) {
-        return normalize(getRecordType(record)) === 'problem report';
+    function getCombinedRecord(historyRecord) {
+        const analytics = findAnalyticsRecord(historyRecord);
+
+        return {
+            ...historyRecord,
+            ...(analytics || {}),
+
+            type: getRecordType(historyRecord),
+            relatedId: getRecordId(historyRecord),
+
+            summary: getRecordSummary(historyRecord),
+
+            date: getRecordDate(historyRecord) ||
+                getRecordDate(analytics),
+
+            area: getRecordArea(analytics) ||
+                getRecordArea(historyRecord),
+
+            status: getRecordStatus(analytics) ||
+                getRecordStatus(historyRecord),
+
+            outcome: analytics?.outcome ||
+                historyRecord?.outcome ||
+                '',
+
+            category: analytics?.category ||
+                historyRecord?.category ||
+                '',
+
+            worker: analytics?.worker ||
+                historyRecord?.worker ||
+                '',
+
+            remarks: analytics?.remarks ||
+                historyRecord?.remarks ||
+                ''
+        };
+    }
+
+    // =====================================================
+    // 5. DATE RANGE FILTERS
+    // =====================================================
+
+    function getDateRange() {
+        const filter = elements.dateRangeFilter?.value || 'all';
+        const today = new Date();
+
+        const start = new Date(
+            today.getFullYear(),
+            today.getMonth(),
+            today.getDate()
+        );
+
+        const end = new Date(
+            today.getFullYear(),
+            today.getMonth(),
+            today.getDate()
+        );
+
+        if (filter === 'today') {
+            return {
+                start,
+                end,
+                label: 'Today'
+            };
+        }
+
+        if (filter === 'week') {
+            const day = start.getDay();
+            const difference = day === 0 ? 6 : day - 1;
+
+            start.setDate(start.getDate() - difference);
+            end.setTime(start.getTime());
+            end.setDate(end.getDate() + 6);
+
+            return {
+                start,
+                end,
+                label: 'This Week'
+            };
+        }
+
+        if (filter === 'month') {
+            return {
+                start: new Date(today.getFullYear(), today.getMonth(), 1),
+                end: new Date(today.getFullYear(), today.getMonth() + 1, 0),
+                label: 'This Month'
+            };
+        }
+
+        if (filter === 'year') {
+            return {
+                start: new Date(today.getFullYear(), 0, 1),
+                end: new Date(today.getFullYear(), 11, 31),
+                label: 'This Year'
+            };
+        }
+
+        if (filter === 'custom') {
+            const startValue = elements.customStartDate?.value;
+            const endValue = elements.customEndDate?.value;
+
+            return {
+                start: startValue
+                    ? new Date(startValue + 'T00:00:00')
+                    : null,
+
+                end: endValue
+                    ? new Date(endValue + 'T23:59:59')
+                    : null,
+
+                label: startValue && endValue
+                    ? `${formatDate(startValue)} - ${formatDate(endValue)}`
+                    : 'Custom Date Range'
+            };
+        }
+
+        return {
+            start: null,
+            end: null,
+            label: 'All available records'
+        };
+    }
+
+    function isWithinDateRange(dateValue, range) {
+        if (!range.start && !range.end) {
+            return true;
+        }
+
+        if (!dateValue) {
+            return false;
+        }
+
+        const date = new Date(
+            String(dateValue).substring(0, 10) + 'T12:00:00'
+        );
+
+        if (Number.isNaN(date.getTime())) {
+            return false;
+        }
+
+        if (range.start && date < range.start) {
+            return false;
+        }
+
+        if (range.end && date > range.end) {
+            return false;
+        }
+
+        return true;
+    }
+
+    // =====================================================
+    // 6. RECORD CLASSIFICATION
+    // =====================================================
+
+    function isCollectionActivity(record) {
+        return isSameType(getRecordType(record), 'Collection Activity');
+    }
+
+    function isProblemReport(record) {
+        return isSameType(getRecordType(record), 'Problem Report');
     }
 
     function isCompleted(record) {
-        const status = getRecordStatus(record);
-        const outcome = getRecordOutcome(record);
-
-        if (
-            outcome === 'not collected' ||
-            outcome === 'collection issue encountered'
-        ) {
-            return false;
-        }
+        const status = normalize(record.status);
+        const outcome = normalize(record.outcome);
 
         return (
             status === 'completed' ||
@@ -219,857 +371,24 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function isDelayed(record) {
-        return getRecordStatus(record) === 'delayed';
-    }
-
-    function isInProgress(record) {
-        return getRecordStatus(record) === 'in progress';
+        return normalize(record.status) === 'delayed';
     }
 
     function isPending(record) {
-        return (
-            getRecordStatus(record) === 'pending' ||
-            getRecordStatus(record) === '' ||
-            getRecordStatus(record) === 'not started'
-        );
-    }
-
-    function isUnsuccessful(record) {
-        const outcome = getRecordOutcome(record);
+        const status = normalize(record.status);
 
         return (
-            outcome === 'not collected' ||
-            outcome === 'collection issue encountered'
+            status === 'pending' ||
+            status === 'in progress' ||
+            status === 'not started'
         );
     }
 
     function isResolved(record) {
-        return getRecordStatus(record) === 'resolved';
+        const status = normalize(record.status);
+
+        return status === 'resolved' || status === 'closed';
     }
-
-    // =====================================================
-    // 6. FILTERING
-    // =====================================================
-
-    function getCurrentFilters() {
-        return {
-            search: normalize(searchInput?.value),
-            date: dateRangeFilter?.value || 'all',
-            type: recordTypeFilter?.value || 'all',
-            area: normalize(areaFilter?.value || 'all'),
-            startDate: customStartDate?.value || '',
-            endDate: customEndDate?.value || ''
-        };
-    }
-
-    function matchesDateFilter(record, filters) {
-        const dateValue = getRecordDate(record);
-
-        if (filters.date === 'all') {
-            return true;
-        }
-
-        if (!dateValue) {
-            return false;
-        }
-
-        const date = parseDate(dateValue);
-
-        if (!date) {
-            return false;
-        }
-
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        if (filters.date === 'today') {
-            return dateKey(date) === getToday();
-        }
-
-        if (filters.date === 'week') {
-            return isWithinDateRange(dateValue, getWeekStart(), getWeekEnd());
-        }
-
-        if (filters.date === 'month') {
-            return (
-                date.getMonth() === today.getMonth() &&
-                date.getFullYear() === today.getFullYear()
-            );
-        }
-
-        if (filters.date === 'year') {
-            return date.getFullYear() === today.getFullYear();
-        }
-
-        if (filters.date === 'custom') {
-            if (!filters.startDate && !filters.endDate) {
-                return true;
-            }
-
-            const recordDate = dateKey(date);
-
-            if (filters.startDate && recordDate < filters.startDate) {
-                return false;
-            }
-
-            if (filters.endDate && recordDate > filters.endDate) {
-                return false;
-            }
-
-            return true;
-        }
-
-        return true;
-    }
-
-    function matchesSearch(record, search) {
-        if (!search) {
-            return true;
-        }
-
-        const searchable = [
-            record.timestamp,
-            record.type,
-            record.summary,
-            record.relatedId,
-            record.area,
-            record.status,
-            record.outcome,
-            record.category,
-            record.worker,
-            record.assignedWorker,
-            record.remarks
-        ].join(' ').toLowerCase();
-
-        return searchable.includes(search);
-    }
-
-    function matchesFilters(record, filters) {
-        if (!matchesSearch(record, filters.search)) {
-            return false;
-        }
-
-        if (
-            filters.type !== 'all' &&
-            normalize(getRecordType(record)) !== normalize(filters.type)
-        ) {
-            return false;
-        }
-
-        if (
-            filters.area !== 'all' &&
-            normalize(getRecordArea(record)) !== filters.area
-        ) {
-            return false;
-        }
-
-        return matchesDateFilter(record, filters);
-    }
-
-    function getFilteredAnalytics() {
-        const filters = getCurrentFilters();
-
-        return analyticsRecords.filter(record =>
-            matchesFilters(record, filters)
-        );
-    }
-
-    // The table is based on service_histories.
-    // Area is matched through a related operational record where possible.
-    function getFilteredHistory() {
-        const filters = getCurrentFilters();
-
-        return historyRecords.filter(record => {
-            if (!matchesSearch(record, filters.search)) {
-                return false;
-            }
-
-            if (
-                filters.type !== 'all' &&
-                normalize(getRecordType(record)) !== normalize(filters.type)
-            ) {
-                return false;
-            }
-
-            if (!matchesDateFilter(record, filters)) {
-                return false;
-            }
-
-            if (filters.area !== 'all') {
-                const related = analyticsRecords.find(item =>
-                    safeText(item.relatedId) === safeText(record.relatedId) &&
-                    normalize(getRecordType(item)) === normalize(getRecordType(record))
-                );
-
-                if (!related || normalize(getRecordArea(related)) !== filters.area) {
-                    return false;
-                }
-            }
-
-            return true;
-        });
-    }
-
-    // =====================================================
-    // 7. SUMMARY CARDS
-    // =====================================================
-
-    function updateSummaryCards(records) {
-        const collections = records.filter(isCollection);
-        const problems = records.filter(isProblem);
-
-        const completed = collections.filter(isCompleted).length;
-        const delayed = collections.filter(isDelayed).length;
-
-        const pending = collections.filter(record =>
-            isPending(record) || isInProgress(record)
-        ).length;
-
-        const resolved = problems.filter(isResolved).length;
-
-        setText('totalActivities', formatNumber(collections.length));
-        setText('completedActivities', formatNumber(completed));
-        setText('delayedActivities', formatNumber(delayed));
-        setText('pendingActivities', formatNumber(pending));
-        setText('totalProblems', formatNumber(problems.length));
-        setText('resolvedProblems', formatNumber(resolved));
-    }
-
-    function setText(id, value) {
-        const element = document.getElementById(id);
-
-        if (element) {
-            element.textContent = value;
-        }
-    }
-
-    // =====================================================
-    // 8. CHART HELPERS
-    // =====================================================
-
-    function destroyChart(name) {
-        if (chartInstances[name]) {
-            chartInstances[name].destroy();
-            chartInstances[name] = null;
-        }
-    }
-
-    function chartHasData(values) {
-        return values.some(value => Number(value) > 0);
-    }
-
-    function toggleChartEmpty(name, hasData) {
-        const chartContainer = document.getElementById(`${name}ChartContainer`);
-        const emptyContainer = document.getElementById(`${name}ChartEmpty`);
-
-        if (chartContainer) {
-            chartContainer.style.display = hasData ? 'block' : 'none';
-        }
-
-        if (emptyContainer) {
-            emptyContainer.style.display = hasData ? 'none' : 'flex';
-        }
-    }
-
-    function createChart(name, canvasId, config, hasData) {
-        destroyChart(name);
-        toggleChartEmpty(name, hasData);
-
-        if (!hasData) {
-            return;
-        }
-
-        const canvas = document.getElementById(canvasId);
-
-        if (!canvas || typeof Chart === 'undefined') {
-            console.error('Chart.js or canvas not found:', canvasId);
-            return;
-        }
-
-        chartInstances[name] = new Chart(canvas, config);
-    }
-
-    const commonLegend = {
-        position: 'bottom',
-        labels: {
-            usePointStyle: true,
-            pointStyle: 'circle',
-            padding: 17,
-            font: {
-                family: 'Inter',
-                size: 10
-            }
-        }
-    };
-
-    const commonTooltip = {
-        backgroundColor: '#183B3B',
-        titleFont: {
-            family: 'Inter',
-            size: 11
-        },
-        bodyFont: {
-            family: 'Inter',
-            size: 11
-        },
-        padding: 10,
-        cornerRadius: 7
-    };
-
-    // =====================================================
-    // 9. COLLECTION PERFORMANCE DOUGHNUT
-    // =====================================================
-
-    function updatePerformanceChart(records) {
-        const collections = records.filter(isCollection);
-
-        const completed = collections.filter(isCompleted).length;
-        const delayed = collections.filter(isDelayed).length;
-        const inProgress = collections.filter(isInProgress).length;
-
-        const pending = collections.filter(record =>
-            isPending(record) && !isDelayed(record)
-        ).length;
-
-        const values = [
-            completed,
-            inProgress,
-            pending,
-            delayed
-        ];
-
-        createChart('performance', 'performanceChart', {
-            type: 'doughnut',
-
-            data: {
-                labels: [
-                    'Completed',
-                    'In Progress',
-                    'Pending',
-                    'Delayed'
-                ],
-
-                datasets: [{
-                    data: values,
-                    backgroundColor: [
-                        '#23945A',
-                        '#3675C8',
-                        '#AAB5C2',
-                        '#D97706'
-                    ],
-                    borderWidth: 3,
-                    borderColor: '#FFFFFF',
-                    hoverOffset: 7
-                }]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '68%',
-
-                plugins: {
-                    legend: commonLegend,
-                    tooltip: commonTooltip
-                }
-            }
-        }, chartHasData(values));
-    }
-
-    // =====================================================
-    // 10. COLLECTION ACTIVITY TREND
-    // =====================================================
-
-    function updateTrendChart(records) {
-        const collections = records.filter(isCollection);
-
-        const grouped = {};
-
-        const selectedDateRange = dateRangeFilter?.value || 'all';
-
-        const useMonthlyGrouping =
-            selectedDateRange === 'year' ||
-            selectedDateRange === 'all';
-
-        collections.forEach(record => {
-            const date = parseDate(getRecordDate(record));
-
-            if (!date) {
-                return;
-            }
-
-            const key = useMonthlyGrouping
-                ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-                : dateKey(date);
-
-            if (!grouped[key]) {
-                grouped[key] = {
-                    total: 0,
-                    completed: 0,
-                    delayed: 0
-                };
-            }
-
-            grouped[key].total++;
-
-            if (isCompleted(record)) {
-                grouped[key].completed++;
-            }
-
-            if (isDelayed(record)) {
-                grouped[key].delayed++;
-            }
-        });
-
-        const keys = Object.keys(grouped).sort();
-
-        const labels = keys.map(key => {
-            if (useMonthlyGrouping) {
-                const [year, month] = key.split('-');
-
-                return new Date(
-                    Number(year),
-                    Number(month) - 1,
-                    1
-                ).toLocaleDateString('en-US', {
-                    month: 'short',
-                    year: 'numeric'
-                });
-            }
-
-            return formatDate(key);
-        });
-
-        const totalValues = keys.map(key => grouped[key].total);
-        const completedValues = keys.map(key => grouped[key].completed);
-        const delayedValues = keys.map(key => grouped[key].delayed);
-
-        createChart('trend', 'trendChart', {
-            type: 'line',
-
-            data: {
-                labels,
-
-                datasets: [
-                    {
-                        label: 'Total Activities',
-                        data: totalValues,
-                        borderColor: '#217B80',
-                        backgroundColor: 'rgba(33,123,128,.10)',
-                        fill: true,
-                        tension: .35,
-                        borderWidth: 2,
-                        pointRadius: 3
-                    },
-                    {
-                        label: 'Completed',
-                        data: completedValues,
-                        borderColor: '#23945A',
-                        backgroundColor: 'rgba(35,148,90,.08)',
-                        tension: .35,
-                        borderWidth: 2,
-                        pointRadius: 3
-                    },
-                    {
-                        label: 'Delayed',
-                        data: delayedValues,
-                        borderColor: '#D97706',
-                        backgroundColor: 'rgba(217,119,6,.08)',
-                        tension: .35,
-                        borderWidth: 2,
-                        pointRadius: 3
-                    }
-                ]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                interaction: {
-                    intersect: false,
-                    mode: 'index'
-                },
-
-                plugins: {
-                    legend: commonLegend,
-                    tooltip: commonTooltip
-                },
-
-                scales: {
-                    x: {
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            font: {
-                                size: 9,
-                                family: 'Inter'
-                            },
-                            maxRotation: 45
-                        }
-                    },
-
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            precision: 0,
-                            font: {
-                                size: 10,
-                                family: 'Inter'
-                            }
-                        }
-                    }
-                }
-            }
-        }, totalValues.length > 0 && chartHasData(totalValues));
-    }
-
-    // =====================================================
-    // 11. PERFORMANCE BY AREA
-    // =====================================================
-
-    function updateAreaChart(records) {
-        const collections = records.filter(isCollection);
-
-        const grouped = {};
-
-        collections.forEach(record => {
-            const area = getRecordArea(record) || 'Unspecified Area';
-
-            if (!grouped[area]) {
-                grouped[area] = {
-                    total: 0,
-                    completed: 0,
-                    delayed: 0
-                };
-            }
-
-            grouped[area].total++;
-
-            if (isCompleted(record)) {
-                grouped[area].completed++;
-            }
-
-            if (isDelayed(record)) {
-                grouped[area].delayed++;
-            }
-        });
-
-        const areas = Object.keys(grouped).sort();
-
-        const totalValues = areas.map(area => grouped[area].total);
-        const completedValues = areas.map(area => grouped[area].completed);
-        const delayedValues = areas.map(area => grouped[area].delayed);
-
-        createChart('area', 'areaChart', {
-            type: 'bar',
-
-            data: {
-                labels: areas,
-
-                datasets: [
-                    {
-                        label: 'Total Activities',
-                        data: totalValues,
-                        backgroundColor: '#217B80',
-                        borderRadius: 5
-                    },
-                    {
-                        label: 'Completed',
-                        data: completedValues,
-                        backgroundColor: '#23945A',
-                        borderRadius: 5
-                    },
-                    {
-                        label: 'Delayed',
-                        data: delayedValues,
-                        backgroundColor: '#D97706',
-                        borderRadius: 5
-                    }
-                ]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                plugins: {
-                    legend: commonLegend,
-                    tooltip: commonTooltip
-                },
-
-                scales: {
-                    x: {
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            font: {
-                                size: 10,
-                                family: 'Inter'
-                            }
-                        }
-                    },
-
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            precision: 0
-                        }
-                    }
-                }
-            }
-        }, areas.length > 0 && chartHasData(totalValues));
-    }
-
-    // =====================================================
-    // 12. PROBLEM REPORT ANALYTICS
-    // =====================================================
-
-    function updateProblemChart(records) {
-        const problems = records.filter(isProblem);
-
-        const grouped = {};
-
-        problems.forEach(record => {
-            const category = safeText(
-                record.category || record.problemType || record.typeOfProblem
-            ) || safeText(record.summary) || 'Unspecified';
-
-            grouped[category] = (grouped[category] || 0) + 1;
-        });
-
-        const labels = Object.keys(grouped);
-        const values = labels.map(label => grouped[label]);
-
-        createChart('problem', 'problemChart', {
-            type: 'bar',
-
-            data: {
-                labels,
-
-                datasets: [{
-                    label: 'Problem Reports',
-                    data: values,
-                    backgroundColor: [
-                        '#D9534F',
-                        '#D97706',
-                        '#3675C8',
-                        '#8055C7',
-                        '#23945A'
-                    ],
-                    borderRadius: 5
-                }]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                indexAxis: 'y',
-
-                plugins: {
-                    legend: {
-                        display: false
-                    },
-                    tooltip: commonTooltip
-                },
-
-                scales: {
-                    x: {
-                        beginAtZero: true,
-                        ticks: {
-                            precision: 0
-                        }
-                    },
-
-                    y: {
-                        grid: {
-                            display: false
-                        },
-                        ticks: {
-                            font: {
-                                size: 10,
-                                family: 'Inter'
-                            }
-                        }
-                    }
-                }
-            }
-        }, labels.length > 0 && chartHasData(values));
-    }
-
-    // =====================================================
-    // 13. SERVICE ACTIVITY BREAKDOWN
-    // =====================================================
-
-    function updateBreakdownChart(records) {
-        const types = [
-            'Collection Activity',
-            'Worker Assignment',
-            'Alert Sent',
-            'Problem Report',
-            'Action Taken'
-        ];
-
-        const values = types.map(type =>
-            records.filter(record =>
-                normalize(getRecordType(record)) === normalize(type)
-            ).length
-        );
-
-        createChart('breakdown', 'breakdownChart', {
-            type: 'doughnut',
-
-            data: {
-                labels: types,
-
-                datasets: [{
-                    data: values,
-                    backgroundColor: [
-                        '#23945A',
-                        '#3675C8',
-                        '#D97706',
-                        '#D9534F',
-                        '#8055C7'
-                    ],
-                    borderWidth: 3,
-                    borderColor: '#FFFFFF',
-                    hoverOffset: 7
-                }]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '62%',
-
-                plugins: {
-                    legend: commonLegend,
-                    tooltip: commonTooltip
-                }
-            }
-        }, chartHasData(values));
-    }
-
-    // =====================================================
-    // 14. AUTOMATIC SERVICE INSIGHTS
-    // =====================================================
-
-    function updateInsights(records) {
-        const container = document.getElementById('insightsList');
-
-        if (!container) {
-            return;
-        }
-
-        const collections = records.filter(isCollection);
-        const problems = records.filter(isProblem);
-
-        if (records.length === 0) {
-            container.innerHTML = `
-                <div class="insights-empty">
-                    No records match the selected filters.
-                </div>
-            `;
-            return;
-        }
-
-        const completed = collections.filter(isCompleted).length;
-        const delayed = collections.filter(isDelayed).length;
-
-        const pending = collections.filter(record =>
-            isPending(record) || isInProgress(record)
-        ).length;
-
-        const resolved = problems.filter(isResolved).length;
-        const unresolved = problems.length - resolved;
-
-        const insights = [];
-
-        if (collections.length > 0) {
-            const completionRate = Math.round(
-                (completed / collections.length) * 100
-            );
-
-            insights.push({
-                icon: 'fa-circle-check',
-                className: '',
-                text: `${completionRate}% of recorded collection activities are classified as successfully completed (${completed} of ${collections.length}).`
-            });
-
-            if (delayed > 0) {
-                insights.push({
-                    icon: 'fa-clock',
-                    className: 'warning',
-                    text: `${delayed} collection ${delayed === 1 ? 'activity is' : 'activities are'} currently marked as delayed.`
-                });
-            } else {
-                insights.push({
-                    icon: 'fa-thumbs-up',
-                    className: '',
-                    text: 'No collection activities are currently marked as delayed in the selected records.'
-                });
-            }
-
-            if (pending > 0) {
-                insights.push({
-                    icon: 'fa-spinner',
-                    className: 'warning',
-                    text: `${pending} collection ${pending === 1 ? 'activity is' : 'activities are'} pending or in progress.`
-                });
-            }
-        }
-
-        if (problems.length > 0) {
-            insights.push({
-                icon: 'fa-clipboard-check',
-                className: unresolved > 0 ? 'warning' : '',
-                text: `${resolved} of ${problems.length} problem reports are marked as resolved. ${unresolved} ${unresolved === 1 ? 'remains' : 'remain'} unresolved.`
-            });
-
-            const categoryCounts = {};
-
-            problems.forEach(record => {
-                const category = safeText(
-                    record.category || record.problemType || record.typeOfProblem
-                ) || safeText(record.summary) || 'Unspecified';
-
-                categoryCounts[category] = (categoryCounts[category] || 0) + 1;
-            });
-
-            const highestCategory = Object.entries(categoryCounts)
-                .sort((a, b) => b[1] - a[1])[0];
-
-            if (highestCategory) {
-                insights.push({
-                    icon: 'fa-chart-column',
-                    className: '',
-                    text: `The most frequently recorded problem category is "${highestCategory[0]}" with ${highestCategory[1]} report(s).`
-                });
-            }
-        }
-
-        if (collections.length === 0 && problems.length === 0) {
-            insights.push({
-                icon: 'fa-circle-info',
-                className: '',
-                text: 'The selected records contain service activities, but no collection monitoring or problem report records.'
-            });
-        }
-
-        container.innerHTML = insights.map(insight => `
-            <div class="insight-item ${insight.className}">
-                <i class="fa-solid ${insight.icon}"></i>
-                <span>${escapeHTML(insight.text)}</span>
-            </div>
-        `).join('');
-    }
-
-    // =====================================================
-    // 15. HISTORY TABLE
-    // =====================================================
 
     function getBadgeClass(type) {
         const classes = {
@@ -1083,369 +402,704 @@ document.addEventListener('DOMContentLoaded', function () {
         return classes[normalize(type)] || 'badge-action';
     }
 
-    function displayRecords() {
-        filteredRecords = getFilteredHistory();
+    // =====================================================
+    // 7. SEARCH AND FILTERING
+    // =====================================================
 
-        const totalRecords = filteredRecords.length;
-        const totalPages = Math.max(
-            1,
-            Math.ceil(totalRecords / ITEMS_PER_PAGE)
-        );
+    function matchesSearch(record, searchTerm, globalTerm) {
+        const searchableText = [
+            record.timestamp,
+            getRecordType(record),
+            getRecordSummary(record),
+            getRecordId(record),
+            getRecordArea(record),
+            record.status,
+            record.outcome,
+            record.category,
+            record.worker,
+            record.remarks
+        ].map(normalize).join(' ');
 
-        if (currentPageNumber > totalPages) {
-            currentPageNumber = totalPages;
+        if (searchTerm && !searchableText.includes(searchTerm)) {
+            return false;
         }
 
-        const startIndex = (currentPageNumber - 1) * ITEMS_PER_PAGE;
+        if (globalTerm && !searchableText.includes(globalTerm)) {
+            return false;
+        }
 
-        const pageRecords = filteredRecords.slice(
-            startIndex,
-            startIndex + ITEMS_PER_PAGE
-        );
+        return true;
+    }
 
-        if (!historyTableBody) {
+    function matchesFilters(record) {
+        const typeFilter = elements.recordTypeFilter?.value || 'all';
+        const areaFilter = elements.areaFilter?.value || 'all';
+        const dateRange = getDateRange();
+
+        const type = getRecordType(record);
+        const area = getRecordArea(record);
+        const date = getRecordDate(record);
+
+        if (
+            typeFilter !== 'all' &&
+            !isSameType(type, typeFilter)
+        ) {
+            return false;
+        }
+
+        if (
+            areaFilter !== 'all' &&
+            normalize(area) !== normalize(areaFilter)
+        ) {
+            return false;
+        }
+
+        if (!isWithinDateRange(date, dateRange)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    function getFilteredHistory() {
+        const searchTerm = normalize(elements.searchInput?.value);
+        const globalTerm = normalize(elements.globalSearch?.value);
+
+        return historyRecords
+            .map(getCombinedRecord)
+            .filter(function (record) {
+                return (
+                    matchesFilters(record) &&
+                    matchesSearch(record, searchTerm, globalTerm)
+                );
+            });
+    }
+
+    function getFilteredAnalytics() {
+        const searchTerm = normalize(elements.searchInput?.value);
+        const globalTerm = normalize(elements.globalSearch?.value);
+
+        return analyticsRecords.filter(function (record) {
+            return (
+                matchesFilters(record) &&
+                matchesSearch(record, searchTerm, globalTerm)
+            );
+        });
+    }
+
+    // =====================================================
+    // 8. SUMMARY CARDS
+    // =====================================================
+
+    function updateSummaryCards(records) {
+        const activities = records.filter(isCollectionActivity);
+        const problems = records.filter(isProblemReport);
+
+        const completed = activities.filter(isCompleted).length;
+        const delayed = activities.filter(isDelayed).length;
+        const pending = activities.filter(isPending).length;
+        const resolved = problems.filter(isResolved).length;
+
+        setText(statIds.totalActivities, activities.length);
+        setText(statIds.completedActivities, completed);
+        setText(statIds.delayedActivities, delayed);
+        setText(statIds.pendingActivities, pending);
+
+        setText(statIds.totalProblems, problems.length);
+        setText(statIds.resolvedProblems, resolved);
+    }
+
+    // =====================================================
+    // 9. CHART HELPERS
+    // =====================================================
+
+    function destroyChart(name) {
+        if (chartInstances[name]) {
+            chartInstances[name].destroy();
+            delete chartInstances[name];
+        }
+    }
+
+    function showChartEmpty(name, isEmpty) {
+        const canvas = getElement(name);
+        const container = getElement(name + 'Container');
+        const empty = getElement(name + 'Empty');
+
+        if (canvas) {
+            canvas.style.display = isEmpty ? 'none' : 'block';
+        }
+
+        if (container) {
+            container.style.display = isEmpty ? 'none' : 'block';
+        }
+
+        if (empty) {
+            empty.style.display = isEmpty ? 'flex' : 'none';
+        }
+    }
+
+    function createChart(name, config, hasData) {
+        destroyChart(name);
+
+        const canvas = getElement(name);
+
+        if (!canvas || typeof Chart === 'undefined' || !hasData) {
+            showChartEmpty(name, true);
             return;
         }
 
-        if (pageRecords.length === 0) {
-            historyTableBody.innerHTML = `
+        showChartEmpty(name, false);
+
+        chartInstances[name] = new Chart(canvas, config);
+    }
+
+    function chartOptions() {
+        return {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: 'bottom',
+
+                    labels: {
+                        usePointStyle: true,
+                        padding: 18,
+
+                        font: {
+                            family: 'Inter',
+                            size: 11
+                        }
+                    }
+                },
+
+                tooltip: {
+                    enabled: true
+                }
+            }
+        };
+    }
+
+    // =====================================================
+    // 10. DOUGHNUT CHART
+    // COLLECTION PERFORMANCE BY STATUS
+    // =====================================================
+
+    function updatePerformanceChart(records) {
+        const activities = records.filter(isCollectionActivity);
+
+        const completed = activities.filter(isCompleted).length;
+        const delayed = activities.filter(isDelayed).length;
+        const pending = activities.filter(isPending).length;
+
+        const other = Math.max(
+            activities.length - completed - delayed - pending,
+            0
+        );
+
+        const values = [
+            completed,
+            delayed,
+            pending,
+            other
+        ];
+
+        createChart('performanceChart', {
+            type: 'doughnut',
+
+            data: {
+                labels: [
+                    'Completed',
+                    'Delayed',
+                    'Pending / In Progress',
+                    'Other'
+                ],
+
+                datasets: [{
+                    data: values,
+
+                    backgroundColor: [
+                        '#23945A',
+                        '#D97706',
+                        '#3675C8',
+                        '#94A3B8'
+                    ],
+
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    hoverOffset: 6
+                }]
+            },
+
+            options: {
+                ...chartOptions(),
+                cutout: '65%'
+            }
+
+        }, activities.length > 0);
+    }
+
+    // =====================================================
+    // 11. LINE CHART
+    // SERVICE ACTIVITY TRENDS
+    // =====================================================
+
+    function updateTrendChart(records) {
+        const activities = records.filter(isCollectionActivity);
+        const grouped = {};
+
+        activities.forEach(function (record) {
+            const date = getRecordDate(record);
+
+            if (!date) {
+                return;
+            }
+
+            const key = String(date).substring(0, 7);
+
+            grouped[key] = (grouped[key] || 0) + 1;
+        });
+
+        const labels = Object.keys(grouped).sort();
+
+        const displayLabels = labels.map(function (key) {
+            const parts = key.split('-');
+
+            const date = new Date(
+                Number(parts[0]),
+                Number(parts[1]) - 1,
+                1
+            );
+
+            return date.toLocaleDateString('en-US', {
+                month: 'short',
+                year: 'numeric'
+            });
+        });
+
+        createChart('trendChart', {
+            type: 'line',
+
+            data: {
+                labels: displayLabels,
+
+                datasets: [{
+                    label: 'Collection Activities',
+
+                    data: labels.map(function (key) {
+                        return grouped[key];
+                    }),
+
+                    borderColor: '#217B80',
+                    backgroundColor: 'rgba(33, 123, 128, 0.12)',
+
+                    fill: true,
+                    tension: 0.35,
+
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: '#217B80',
+                    borderWidth: 2
+                }]
+            },
+
+            options: {
+                ...chartOptions(),
+
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    },
+
+                    y: {
+                        beginAtZero: true,
+
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+
+        }, labels.length > 0);
+    }
+
+    // =====================================================
+    // 12. SERVICE HISTORY TABLE
+    // =====================================================
+
+    function renderTable() {
+        const body = elements.historyTableBody;
+
+        if (!body) {
+            return;
+        }
+
+        const totalRecords = filteredHistory.length;
+
+        const totalPages = Math.max(
+            1,
+            Math.ceil(totalRecords / PAGE_SIZE)
+        );
+
+        currentPage = Math.min(currentPage, totalPages);
+
+        const startIndex = (currentPage - 1) * PAGE_SIZE;
+
+        const pageRecords = filteredHistory.slice(
+            startIndex,
+            startIndex + PAGE_SIZE
+        );
+
+        if (!pageRecords.length) {
+            body.innerHTML = `
                 <tr>
-                    <td colspan="5" style="text-align:center;padding:35px 15px;">
-                        <i class="fa-solid fa-folder-open"
-                           style="font-size:25px;color:#CBD5E1;display:block;margin-bottom:10px;"></i>
-                        <strong style="color:#64748B;font-size:12px;">
-                            No service history records found
-                        </strong>
-                        <p style="font-size:11px;color:#94A3B8;margin:6px 0 0;">
-                            Try changing your search or filters.
-                        </p>
+                    <td colspan="5" style="text-align:center;padding:28px;">
+                        <i class="fa-regular fa-folder-open"
+                           style="font-size:24px;color:#CBD5E1;display:block;margin-bottom:8px;">
+                        </i>
+
+                        No service history records found.
                     </td>
                 </tr>
             `;
         } else {
-            historyTableBody.innerHTML = pageRecords.map((record, index) => {
-                const actualIndex = startIndex + index;
+            body.innerHTML = pageRecords.map(function (record, index) {
                 const type = getRecordType(record);
+                const badgeClass = getBadgeClass(type);
+
+                const absoluteIndex = startIndex + index;
 
                 return `
                     <tr class="table-row-hover">
-                        <td>${escapeHTML(safeText(record.timestamp) || 'Not specified')}</td>
 
                         <td>
-                            <span class="record-badge ${getBadgeClass(type)}">
-                                ${escapeHTML(type || 'Other')}
+                            ${escapeHtml(record.timestamp || '—')}
+                        </td>
+
+                        <td>
+                            <span class="record-badge ${badgeClass}">
+                                ${escapeHtml(type)}
                             </span>
                         </td>
 
-                        <td style="max-width:350px;line-height:1.6;">
-                            ${escapeHTML(record.summary || 'No description available')}
+                        <td>
+                            ${escapeHtml(getRecordSummary(record))}
                         </td>
 
                         <td>
-                            ${escapeHTML(record.relatedId || '—')}
+                            ${escapeHtml(getRecordId(record) || '—')}
                         </td>
 
                         <td>
-                            <button type="button"
-                                    class="btn-view-details"
-                                    data-record-index="${actualIndex}">
+                            <button
+                                type="button"
+                                class="btn-view-details"
+                                data-record-index="${absoluteIndex}">
+
                                 <i class="fa-regular fa-eye"></i>
-                                View
+                                View Details
                             </button>
                         </td>
+
                     </tr>
                 `;
             }).join('');
         }
 
-        updatePagination(totalRecords, totalPages, startIndex, pageRecords.length);
-    }
+        const firstEntry = totalRecords ? startIndex + 1 : 0;
 
-    function updatePagination(totalRecords, totalPages, startIndex, visibleCount) {
-        if (entriesText) {
-            if (totalRecords === 0) {
-                entriesText.textContent = 'Showing 0 records';
-            } else {
-                entriesText.textContent =
-                    `Showing ${startIndex + 1}–${startIndex + visibleCount} of ${totalRecords} records`;
-            }
-        }
-
-        if (currentPage) {
-            currentPage.textContent = `${currentPageNumber} / ${totalPages}`;
-        }
-
-        if (previousPage) {
-            previousPage.disabled = currentPageNumber <= 1;
-        }
-
-        if (nextPage) {
-            nextPage.disabled = currentPageNumber >= totalPages;
-        }
-    }
-
-    // =====================================================
-    // 16. DETAILS MODAL
-    // =====================================================
-
-    function showDetails(index) {
-        const record = filteredRecords[index];
-
-        if (!record || !detailsModal || !modalContent) {
-            return;
-        }
-
-        const relatedRecord = analyticsRecords.find(item =>
-            safeText(item.relatedId) === safeText(record.relatedId) &&
-            normalize(getRecordType(item)) === normalize(getRecordType(record))
+        const lastEntry = Math.min(
+            startIndex + PAGE_SIZE,
+            totalRecords
         );
 
-        const details = [
-            {
-                label: 'Timestamp',
-                value: safeText(record.timestamp) || 'Not specified'
-            },
-            {
-                label: 'Record Type',
-                value: getRecordType(record) || 'Not specified'
-            },
-            {
-                label: 'Summary / Description',
-                value: safeText(record.summary) || 'No description available'
-            },
-            {
-                label: 'Related ID',
-                value: safeText(record.relatedId) || 'Not specified'
-            },
-            {
-                label: 'Activity Date',
-                value: formatDate(getRecordDate(record))
-            },
-            {
-                label: 'Area / Route',
-                value: getRecordArea(relatedRecord || record) || 'Not specified'
-            },
-            {
-                label: 'Status',
-                value: safeText(relatedRecord?.status) || 'Not available'
-            },
-            {
-                label: 'Outcome',
-                value: safeText(relatedRecord?.outcome) || 'Not available'
-            },
-            {
-                label: 'Category',
-                value: safeText(relatedRecord?.category) || 'Not available'
-            },
-            {
-                label: 'Remarks',
-                value: safeText(relatedRecord?.remarks) || 'None'
-            }
-        ];
+        setText(
+            'entriesText',
+            `Showing ${firstEntry}–${lastEntry} of ${totalRecords} records`
+        );
 
-        if (modalTitle) {
-            modalTitle.textContent = 'Service History Details';
+        setText('currentPage', currentPage);
+
+        if (elements.previousPage) {
+            elements.previousPage.disabled = currentPage <= 1;
         }
 
-        modalContent.innerHTML = details.map(item => `
-            <div class="detail-item">
-                <strong>${escapeHTML(item.label)}</strong>
-                <p>${escapeHTML(item.value)}</p>
-            </div>
-        `).join('');
-
-        detailsModal.classList.add('active');
+        if (elements.nextPage) {
+            elements.nextPage.disabled = currentPage >= totalPages;
+        }
     }
-
-    function closeModal() {
-        detailsModal?.classList.remove('active');
-    }
-
-    historyTableBody?.addEventListener('click', function (event) {
-        const button = event.target.closest('.btn-view-details');
-
-        if (!button) {
-            return;
-        }
-
-        const index = Number(button.dataset.recordIndex);
-
-        if (!Number.isInteger(index)) {
-            return;
-        }
-
-        showDetails(index);
-    });
-
-    closeModalBtn?.addEventListener('click', closeModal);
-    closeModalIcon?.addEventListener('click', closeModal);
-
-    detailsModal?.addEventListener('click', function (event) {
-        if (event.target === detailsModal) {
-            closeModal();
-        }
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') {
-            closeModal();
-        }
-    });
 
     // =====================================================
-    // 17. UPDATE ALL ANALYTICS
+    // 13. RECORD DETAILS MODAL
+    // =====================================================
+
+    function addDetail(label, value) {
+        return `
+            <div class="detail-item">
+                <strong>${escapeHtml(label)}</strong>
+                <p>${escapeHtml(value || '—')}</p>
+            </div>
+        `;
+    }
+
+    function openDetails(index) {
+        const record = filteredHistory[index];
+
+        if (!record || !elements.detailsModal) {
+            return;
+        }
+
+        const type = getRecordType(record);
+
+        if (elements.modalTitle) {
+            elements.modalTitle.textContent = type + ' Details';
+        }
+
+        const details = [
+            addDetail('Record Type', type),
+
+            addDetail(
+                'Related ID',
+                getRecordId(record)
+            ),
+
+            addDetail(
+                'Date and Time',
+                record.timestamp
+            ),
+
+            addDetail(
+                'Activity Date',
+                formatDate(getRecordDate(record))
+            ),
+
+            addDetail(
+                'Area / Route',
+                getRecordArea(record)
+            ),
+
+            addDetail(
+                'Status',
+                getRecordStatus(record)
+            ),
+
+            addDetail(
+                'Outcome',
+                record.outcome
+            ),
+
+            addDetail(
+                'Category',
+                record.category
+            ),
+
+            addDetail(
+                'Assigned Workers',
+                record.worker
+            ),
+
+            addDetail(
+                'Summary / Description',
+                getRecordSummary(record)
+            ),
+
+            addDetail(
+                'Remarks / Additional Details',
+                record.remarks
+            )
+        ];
+
+        if (elements.modalContent) {
+            elements.modalContent.innerHTML = details.join('');
+        }
+
+        elements.detailsModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeDetails() {
+        if (!elements.detailsModal) {
+            return;
+        }
+
+        elements.detailsModal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // =====================================================
+    // 14. PERIOD LABEL
     // =====================================================
 
     function updatePeriodLabel() {
-        const label = document.getElementById('selectedPeriodLabel');
+        const range = getDateRange();
 
-        if (!label) {
-            return;
+        if (elements.selectedPeriodLabel) {
+            elements.selectedPeriodLabel.textContent = range.label;
         }
-
-        const value = dateRangeFilter?.value || 'all';
-
-        const labels = {
-            all: 'All available records',
-            today: 'Today',
-            week: 'This week',
-            month: 'This month',
-            year: 'This year',
-            custom: 'Custom date range'
-        };
-
-        if (value === 'custom') {
-            const start = customStartDate?.value || 'Any start';
-            const end = customEndDate?.value || 'Any end';
-
-            label.textContent = `${start} to ${end}`;
-            return;
-        }
-
-        label.textContent = labels[value] || 'All available records';
     }
 
-    function updateDashboard() {
+    // =====================================================
+    // 15. UPDATE DASHBOARD
+    // =====================================================
+
+    function updatePage() {
         const filteredAnalytics = getFilteredAnalytics();
 
+        filteredHistory = getFilteredHistory();
+
+        currentPage = 1;
+
+        // Summary cards
         updateSummaryCards(filteredAnalytics);
 
+        // Only two operational charts
         updatePerformanceChart(filteredAnalytics);
         updateTrendChart(filteredAnalytics);
-        updateAreaChart(filteredAnalytics);
-        updateProblemChart(filteredAnalytics);
-        updateBreakdownChart(filteredAnalytics);
 
-        updateInsights(filteredAnalytics);
-        displayRecords();
+        // Table and date label
         updatePeriodLabel();
+        renderTable();
     }
 
     // =====================================================
-    // 18. FILTER EVENT LISTENERS
+    // 16. FILTER EVENT LISTENERS
     // =====================================================
 
-    function resetPaginationAndUpdate() {
-        currentPageNumber = 1;
-        updateDashboard();
+    function addFilterListeners() {
+        const filterElements = [
+            elements.searchInput,
+            elements.globalSearch,
+            elements.dateRangeFilter,
+            elements.recordTypeFilter,
+            elements.areaFilter,
+            elements.customStartDate,
+            elements.customEndDate
+        ];
+
+        filterElements.forEach(function (element) {
+            if (!element) {
+                return;
+            }
+
+            element.addEventListener('input', updatePage);
+            element.addEventListener('change', updatePage);
+        });
+
+        if (elements.dateRangeFilter) {
+            elements.dateRangeFilter.addEventListener('change', function () {
+                const isCustom = this.value === 'custom';
+
+                elements.customDateRow?.classList.toggle(
+                    'active',
+                    isCustom
+                );
+
+                updatePage();
+            });
+        }
     }
 
-    searchInput?.addEventListener('input', resetPaginationAndUpdate);
-
-    recordTypeFilter?.addEventListener('change', resetPaginationAndUpdate);
-
-    areaFilter?.addEventListener('change', resetPaginationAndUpdate);
-
-    dateRangeFilter?.addEventListener('change', function () {
-        if (customDateRow) {
-            customDateRow.classList.toggle(
-                'active',
-                dateRangeFilter.value === 'custom'
-            );
-        }
-
-        resetPaginationAndUpdate();
-    });
-
-    customStartDate?.addEventListener('change', resetPaginationAndUpdate);
-    customEndDate?.addEventListener('change', resetPaginationAndUpdate);
-
-    globalSearch?.addEventListener('input', function () {
-        if (searchInput) {
-            searchInput.value = globalSearch.value;
-        }
-
-        resetPaginationAndUpdate();
-    });
-
     // =====================================================
-    // 19. PAGINATION
+    // 17. PAGINATION
     // =====================================================
 
-    previousPage?.addEventListener('click', function () {
-        if (currentPageNumber > 1) {
-            currentPageNumber--;
-            displayRecords();
+    function initializePagination() {
+        if (elements.previousPage) {
+            elements.previousPage.addEventListener('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
         }
-    });
 
-    nextPage?.addEventListener('click', function () {
-        const totalPages = Math.max(
-            1,
-            Math.ceil(filteredRecords.length / ITEMS_PER_PAGE)
-        );
+        if (elements.nextPage) {
+            elements.nextPage.addEventListener('click', function () {
+                const totalPages = Math.max(
+                    1,
+                    Math.ceil(filteredHistory.length / PAGE_SIZE)
+                );
 
-        if (currentPageNumber < totalPages) {
-            currentPageNumber++;
-            displayRecords();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
         }
-    });
-
-    // =====================================================
-    // 20. MOBILE SIDEBAR
-    // =====================================================
-
-    const menuToggleBtn = document.getElementById('menuToggleBtn');
-    const sidebar = document.getElementById('sidebar');
-    const sidebarOverlay = document.getElementById('sidebarOverlay');
-
-    function toggleSidebar() {
-        sidebar?.classList.toggle('open');
-        sidebar?.classList.toggle('sidebar-mobile');
-        sidebarOverlay?.classList.toggle('active');
     }
 
-    menuToggleBtn?.addEventListener('click', function () {
-        if (sidebar) {
-            sidebar.classList.toggle('open');
-            sidebar.classList.toggle('sidebar-mobile');
+    // =====================================================
+    // 18. MODAL EVENT LISTENERS
+    // =====================================================
+
+    function initializeModal() {
+        if (elements.historyTableBody) {
+            elements.historyTableBody.addEventListener('click', function (event) {
+                const button = event.target.closest('[data-record-index]');
+
+                if (!button) {
+                    return;
+                }
+
+                const index = Number(button.dataset.recordIndex);
+
+                if (Number.isInteger(index)) {
+                    openDetails(index);
+                }
+            });
         }
 
-        sidebarOverlay?.classList.toggle('active');
-    });
+        elements.closeModalBtn?.addEventListener('click', closeDetails);
+        elements.closeModalIcon?.addEventListener('click', closeDetails);
 
-    sidebarOverlay?.addEventListener('click', function () {
-        sidebar?.classList.remove('open');
-        sidebar?.classList.remove('sidebar-mobile');
-        sidebarOverlay.classList.remove('active');
-    });
+        if (elements.detailsModal) {
+            elements.detailsModal.addEventListener('click', function (event) {
+                if (event.target === elements.detailsModal) {
+                    closeDetails();
+                }
+            });
+        }
 
-    // =====================================================
-    // 21. INITIALIZE DASHBOARD
-    // =====================================================
-
-    if (typeof Chart === 'undefined') {
-        console.error('Chart.js is not loaded. Check the CDN script.');
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeDetails();
+                closeSidebar();
+            }
+        });
     }
 
-    if (!Array.isArray(historyRecords) || !Array.isArray(analyticsRecords)) {
-        console.error('Service history or analytics data is not an array.');
-        return;
+    // =====================================================
+    // 19. MOBILE SIDEBAR
+    // =====================================================
+
+    function openSidebar() {
+        elements.sidebar?.classList.add('open');
+        elements.sidebarOverlay?.classList.add('active');
     }
 
-    updateDashboard();
+    function closeSidebar() {
+        elements.sidebar?.classList.remove('open');
+        elements.sidebarOverlay?.classList.remove('active');
+    }
 
-    console.log('Service History Analytics initialized.');
-    console.log('History records:', historyRecords.length);
-    console.log('Analytics records:', analyticsRecords.length);
+    function initializeSidebar() {
+        elements.menuToggleBtn?.addEventListener('click', openSidebar);
+        elements.sidebarOverlay?.addEventListener('click', closeSidebar);
+    }
+
+    // =====================================================
+    // 20. INITIALIZE SERVICE HISTORY
+    // =====================================================
+
+    addFilterListeners();
+    initializePagination();
+    initializeModal();
+    initializeSidebar();
+
+    updatePage();
+
+    console.info('Service History dashboard initialized successfully.');
 });

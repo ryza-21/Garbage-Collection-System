@@ -5532,3 +5532,358 @@ body:has(.assignments-table) .btn-icon.delete {
 .btn-delete-area:hover {
     transform: translateY(-1px);
 }
+
+
+/* =========================================
+   COLLECTION AREA FORM - MODAL DESIGN
+========================================= */
+
+#formEditView {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    overflow-y: auto;
+}
+
+#formEditView:not([hidden]) {
+    display: flex;
+}
+
+#formEditView .form-page-heading {
+    display: none;
+}
+
+#formEditView .content-card {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    margin: auto;
+    padding: 28px 30px;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.18);
+}
+
+/* Modal heading */
+#formEditView .form-heading {
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+#formEditView .form-heading h3 {
+    margin: 0 0 7px;
+    color: #163B3D;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+#formEditView .form-heading p {
+    margin: 0;
+    color: #64748B;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Two-column form layout */
+#formEditView .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 18px;
+}
+
+#formEditView .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+#formEditView .form-group label {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#formEditView .form-group input,
+#formEditView .form-group select {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #334155;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#formEditView .form-group input:focus,
+#formEditView .form-group select:focus {
+    border-color: #217B80;
+    box-shadow: 0 0 0 3px rgba(33, 123, 128, 0.12);
+}
+
+#formEditView .form-group small {
+    color: #94A3B8;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* Modal footer */
+#formEditView .form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #E5E7EB;
+}
+
+#formEditView .btn-submit,
+#formEditView .btn-cancel {
+    min-height: 42px;
+    padding: 0 18px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+#formEditView .btn-submit {
+    border: none;
+    background: #217B80;
+    color: #FFFFFF;
+}
+
+#formEditView .btn-submit:hover {
+    background: #165F63;
+}
+
+#formEditView .btn-cancel {
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #475569;
+}
+
+#formEditView .btn-cancel:hover {
+    background: #F1F5F9;
+}
+
+/* Validation message */
+#formEditView .error-message {
+    margin-bottom: 20px;
+    padding: 12px 15px;
+    border-radius: 8px;
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+    #formEditView {
+        padding: 12px;
+    }
+
+    #formEditView .content-card {
+        max-height: calc(100vh - 24px);
+        padding: 22px 18px;
+    }
+
+    #formEditView .form-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    #formEditView .form-actions {
+        flex-direction: column-reverse;
+    }
+
+    #formEditView .btn-submit,
+    #formEditView .btn-cancel {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   FIX: EDIT AND DELETE BUTTONS - ONE LINE
+========================================= */
+
+.area-table td:last-child {
+    width: 160px !important;
+    min-width: 160px !important;
+    white-space: nowrap !important;
+}
+
+.table-action-group {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    width: max-content !important;
+}
+
+.delete-area-form {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.btn-edit-area,
+.btn-delete-area {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 65px !important;
+    height: 34px !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+}
+/* MODAL SIZE */
+.action-modal-card {
+    width: min(95%, 900px) !important;
+    max-height: 90vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+
+/* FORM MUST FIT INSIDE MODAL */
+.action-modal-card > form {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+/* FORM BODY */
+.action-modal-body {
+    padding: 18px 22px !important;
+    overflow-y: auto !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+}
+
+/* FORM LAYOUT */
+.action-form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px 18px !important;
+}
+
+/* LABELS - KEEP READABLE */
+.action-form-grid label {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    margin-bottom: 6px !important;
+}
+
+/* INPUTS AND SELECTS - NORMAL READABLE SIZE */
+.action-form-grid input,
+.action-form-grid select {
+    height: 40px !important;
+    padding: 0 12px !important;
+    font-size: 14px !important;
+}
+
+/* DESCRIPTION - SLIGHTLY SMALLER, NOT TINY */
+.action-form-grid textarea {
+    min-height: 75px !important;
+    height: 75px !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    padding: 10px 12px !important;
+}
+
+/* FOOTER - ALWAYS VISIBLE */
+.action-modal-footer {
+    flex-shrink: 0 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 14px 22px !important;
+    background: #ffffff !important;
+    border-top: 1px solid #e5e7eb !important;
+    position: relative !important;
+    z-index: 5 !important;
+}
+
+/* BUTTONS */
+.action-modal-buttons button {
+    height: 40px !important;
+    min-width: 125px !important;
+    padding: 0 18px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+}
+
+/* SAVE BUTTON */
+#saveUpdateBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    background: #217B80 !important;
+    color: #ffffff !important;
+}
+
+/* SMALL SCREENS */
+@media (max-width: 650px) {
+    .action-form-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .action-modal-card {
+        max-height: 94vh !important;
+    }
+
+    .action-modal-footer {
+        gap: 10px !important;
+        flex-wrap: wrap !important;
+    }
+
+    .action-modal-buttons {
+        width: 100% !important;
+    }
+
+    .action-modal-buttons button {
+        flex: 1 !important;
+    }
+}
+/* Keep Date of Action and Final Status side by side */
+.action-form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.action-form-grid .form-group {
+    grid-column: auto !important;
+}
+
+/* Description stays full width */
+.action-form-grid .form-group.full-width {
+    grid-column: 1 / -1 !important;
+}

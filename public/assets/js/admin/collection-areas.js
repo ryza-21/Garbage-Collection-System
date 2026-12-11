@@ -1,265 +1,450 @@
+
 document.addEventListener('DOMContentLoaded', function () {
 
-    const tbody = document.getElementById('areaTableBody');
+    // ==========================================
+    // ELEMENTS
+    // ==========================================
+
+    const tableView = document.getElementById('mainTableView');
+    const formView = document.getElementById('formEditView');
+
+    const areaForm = document.getElementById('collectionAreaForm');
 
     const searchInput = document.getElementById('searchInput');
+    const globalSearch = document.getElementById('globalSearch');
+
     const statusSelect = document.getElementById('statusSelect');
     const daySelect = document.getElementById('daySelect');
 
-    const mainTableView = document.getElementById('mainTableView');
-    const formEditView = document.getElementById('formEditView');
+    const tableBody = document.getElementById('areaTableBody');
 
-    const collectionAreaForm = document.getElementById('collectionAreaForm');
-    const openAddModalBtn = document.getElementById('openAddModalBtn');
+    const openAddButton = document.getElementById('openAddModalBtn');
+    const backButton = document.getElementById('backToTableBtn');
+    const cancelButton = document.getElementById('cancelFormBtn');
 
-    const formTitleHeading = document.getElementById('formTitleHeading');
-    const formSubHeading = document.getElementById('formSubHeading');
-
-    const formZoneInput = document.getElementById('formZoneInput');
-    const formRouteInput = document.getElementById('formRouteInput');
-    const formDaySelect = document.getElementById('formDaySelect');
-    const formFreqSelect = document.getElementById('formFreqSelect');
-    const formStatusSelect = document.getElementById('formStatusSelect');
+    const barangayInput = document.getElementById('formZoneInput');
+    const routeInput = document.getElementById('formRouteInput');
+    const dayInput = document.getElementById('formDaySelect');
+    const frequencyInput = document.getElementById('formFreqSelect');
+    const statusInput = document.getElementById('formStatusSelect');
 
     const formMethod = document.getElementById('formMethod');
-    const formAreaId = document.getElementById('formAreaId');
+    const areaIdInput = document.getElementById('formAreaId');
 
-    if (
-        !tbody ||
-        !collectionAreaForm ||
-        !openAddModalBtn ||
-        !formMethod ||
-        !formAreaId
-    ) {
-        console.error('Collection Areas: Required HTML elements are missing.');
+    const formTitle = document.getElementById('formTitleHeading');
+    const formSubtitle = document.getElementById('formSubHeading');
+
+    const saveButton = document.getElementById('saveAreaBtn');
+
+    const paginationInfo = document.getElementById('paginationInfo');
+
+    // ==========================================
+    // CHECK REQUIRED ELEMENTS
+    // ==========================================
+
+    if (!areaForm || !tableView || !formView) {
+        console.error('Collection Areas: Required page elements were not found.');
         return;
     }
 
-    const storeUrl = collectionAreaForm.dataset.storeUrl;
-    const updateUrl = collectionAreaForm.dataset.updateUrl;
+    const storeUrl = areaForm.dataset.storeUrl;
+    const updateUrl = areaForm.dataset.updateUrl;
 
-    // Open Add Area form
-    openAddModalBtn.addEventListener('click', function () {
+    // ==========================================
+    // VIEW MANAGEMENT
+    // ==========================================
 
-        collectionAreaForm.reset();
+    function showTableView() {
+        tableView.hidden = false;
+        formView.hidden = true;
+    }
 
-        collectionAreaForm.action = storeUrl;
+    function showFormView() {
+        tableView.hidden = true;
+        formView.hidden = false;
+    }
+
+    // ==========================================
+    // FORM RESET
+    // ==========================================
+
+    function resetForm() {
+
+        areaForm.reset();
+
+        areaForm.action = storeUrl;
 
         formMethod.value = 'POST';
-        formAreaId.value = '';
+        areaIdInput.value = '';
 
-        formTitleHeading.innerText = 'Add Collection Area';
-        formSubHeading.innerText = 'Enter the collection area details below.';
+        barangayInput.value = '';
+        routeInput.value = '';
 
-        mainTableView.style.display = 'none';
-        formEditView.style.display = 'block';
-    });
+        dayInput.value = 'Monday';
+        frequencyInput.value = 'Weekly';
+        statusInput.value = 'Active';
 
-    // Return to table view
-    window.backToTableView = function () {
-        formEditView.style.display = 'none';
-        mainTableView.style.display = 'block';
-    };
+        formTitle.textContent = 'Add Barangay Collection Area';
 
-    // Open Edit Area form
-    tbody.addEventListener('click', function (event) {
+        formSubtitle.textContent =
+            'Register a collection schedule for an official barangay.';
 
-        const editButton = event.target.closest('.btn-edit-area');
+        saveButton.innerHTML =
+            '<i class="fa-solid fa-floppy-disk"></i> Save Collection Area';
+    }
 
-        if (!editButton) {
+    // ==========================================
+    // ADD COLLECTION AREA
+    // ==========================================
+
+    function openAddForm() {
+
+        resetForm();
+
+        showFormView();
+    }
+
+    // ==========================================
+    // EDIT COLLECTION AREA
+    // ==========================================
+
+    function openEditForm(button) {
+
+        const id = button.dataset.id;
+
+        const barangay = button.dataset.zone;
+        const route = button.dataset.route;
+        const day = button.dataset.day;
+        const frequency = button.dataset.frequency;
+        const status = button.dataset.status;
+
+        if (!id) {
+            console.error('Collection Area ID is missing.');
             return;
         }
 
-        const id = editButton.dataset.id;
+        barangayInput.value = barangay;
+        routeInput.value = route;
+        dayInput.value = day;
+        frequencyInput.value = frequency;
+        statusInput.value = status;
 
-        if (!id || !updateUrl) {
-            console.error('Collection Areas: Update URL or area ID is missing.');
-            return;
-        }
+        areaIdInput.value = id;
 
-        formZoneInput.value = editButton.dataset.zone;
-        formRouteInput.value = editButton.dataset.route;
-        formDaySelect.value = editButton.dataset.day;
-        formFreqSelect.value = editButton.dataset.frequency;
-        formStatusSelect.value = editButton.dataset.status;
-
-        formAreaId.value = id;
         formMethod.value = 'PUT';
 
-        collectionAreaForm.action = updateUrl.replace('__AREA__', id);
+        areaForm.action = updateUrl.replace('__AREA__', id);
 
-        formTitleHeading.innerText = 'Edit Collection Area';
-        formSubHeading.innerText = 'Update the collection area details below.';
+        formTitle.textContent = 'Edit Barangay Collection Area';
 
-        mainTableView.style.display = 'none';
-        formEditView.style.display = 'block';
-    });
+        formSubtitle.textContent =
+            'Update the barangay collection schedule and route details.';
 
-    // Filter database records
-    function filterTable() {
+        saveButton.innerHTML =
+            '<i class="fa-solid fa-floppy-disk"></i> Update Collection Area';
 
-        if (!searchInput || !statusSelect || !daySelect) {
-            return;
-        }
-
-        const searchValue = searchInput.value.toLowerCase().trim();
-        const selectedStatus = statusSelect.value;
-        const selectedDay = daySelect.value;
-
-        const rows = tbody.querySelectorAll('tr');
-
-        let visibleCount = 0;
-
-        rows.forEach(function (row) {
-
-            const cells = row.querySelectorAll('td');
-
-            if (cells.length < 6) {
-                return;
-            }
-
-            const zone = cells[0].textContent.toLowerCase();
-            const route = cells[1].textContent.toLowerCase();
-            const day = cells[2].textContent.trim();
-            const status = cells[4].textContent.trim();
-
-            const matchesSearch =
-                zone.includes(searchValue) ||
-                route.includes(searchValue);
-
-            const matchesStatus =
-                selectedStatus === 'All' ||
-                status === selectedStatus;
-
-            const matchesDay =
-                selectedDay === 'All' ||
-                day === selectedDay;
-
-            const isVisible =
-                matchesSearch && matchesStatus && matchesDay;
-
-            row.style.display = isVisible ? '' : 'none';
-
-            if (isVisible) {
-                visibleCount++;
-            }
-        });
-
-        const paginationInfo = document.getElementById('paginationInfo');
-
-        if (paginationInfo) {
-            paginationInfo.innerText =
-                `Showing ${visibleCount} registered collection area(s)`;
-        }
+        showFormView();
     }
 
-    if (searchInput) {
-        searchInput.addEventListener('input', filterTable);
-    }
+    // ==========================================
+    // BARANGAY OVERVIEW
+    // ==========================================
 
-    if (statusSelect) {
-        statusSelect.addEventListener('change', filterTable);
-    }
-
-    if (daySelect) {
-        daySelect.addEventListener('change', filterTable);
-    }
-
-    // Select a row and update the overview
-    tbody.addEventListener('click', function (event) {
-
-        if (
-            event.target.closest('button') ||
-            event.target.closest('form')
-        ) {
-            return;
-        }
-
-        const row = event.target.closest('tr');
+    function updateOverview(row) {
 
         if (!row) {
             return;
         }
 
-        const cells = row.querySelectorAll('td');
+        const overviewTitle = document.getElementById('overviewTitle');
+        const overviewZone = document.getElementById('overviewZone');
+        const overviewRoute = document.getElementById('overviewRoute');
+        const overviewDay = document.getElementById('overviewDay');
+        const overviewFrequency = document.getElementById('overviewFreq');
+        const overviewStatus = document.getElementById('overviewStatus');
 
-        if (cells.length < 6) {
+        if (overviewTitle) {
+            overviewTitle.textContent =
+                'Selected Barangay Overview: ' + row.dataset.barangay;
+        }
+
+        if (overviewZone) {
+            overviewZone.textContent = row.dataset.barangay;
+        }
+
+        if (overviewRoute) {
+            overviewRoute.textContent = row.dataset.route;
+        }
+
+        if (overviewDay) {
+            overviewDay.textContent = row.dataset.day;
+        }
+
+        if (overviewFrequency) {
+            overviewFrequency.textContent = row.dataset.frequency;
+        }
+
+        if (overviewStatus) {
+            overviewStatus.textContent = row.dataset.status;
+        }
+    }
+
+    // ==========================================
+    // SEARCH AND FILTER
+    // ==========================================
+
+    function filterAreas() {
+
+        if (!tableBody) {
             return;
         }
 
-        tbody.querySelectorAll('tr').forEach(function (item) {
-            item.classList.remove('selected-row');
+        const keyword = searchInput
+            ? searchInput.value.trim().toLowerCase()
+            : '';
+
+        const selectedStatus = statusSelect
+            ? statusSelect.value.toLowerCase()
+            : 'all';
+
+        const selectedDay = daySelect
+            ? daySelect.value.toLowerCase()
+            : 'all';
+
+        const rows = tableBody.querySelectorAll('.area-row');
+
+        let visibleCount = 0;
+        let firstVisibleRow = null;
+
+        rows.forEach(function (row) {
+
+            const barangay = (row.dataset.barangay || '').toLowerCase();
+            const route = (row.dataset.route || '').toLowerCase();
+            const status = (row.dataset.status || '').toLowerCase();
+            const day = (row.dataset.day || '').toLowerCase();
+
+            const matchesSearch =
+                barangay.includes(keyword) ||
+                route.includes(keyword);
+
+            const matchesStatus =
+                selectedStatus === 'all' ||
+                status === selectedStatus;
+
+            const matchesDay =
+                selectedDay === 'all' ||
+                day === selectedDay;
+
+            const isVisible =
+                matchesSearch &&
+                matchesStatus &&
+                matchesDay;
+
+            row.hidden = !isVisible;
+
+            if (isVisible) {
+
+                visibleCount++;
+
+                if (!firstVisibleRow) {
+                    firstVisibleRow = row;
+                }
+            }
+
         });
 
-        row.classList.add('selected-row');
+        if (paginationInfo) {
+            paginationInfo.textContent =
+                'Showing ' + visibleCount +
+                ' of ' + rows.length +
+                ' collection area(s)';
+        }
 
-        const zone = cells[0].textContent.trim();
-        const route = cells[1].textContent.trim();
-        const day = cells[2].textContent.trim();
-        const frequency = cells[3].textContent.trim();
-        const status = cells[4].textContent.trim();
-
-        document.getElementById('overviewTitle').innerText =
-            `Selected Area Overview: ${zone}`;
-
-        document.getElementById('overviewZone').innerText = zone;
-        document.getElementById('overviewRoute').innerText = route;
-        document.getElementById('overviewDay').innerText = day;
-        document.getElementById('overviewFreq').innerText = frequency;
-
-        const statusElement = document.getElementById('overviewStatus');
-
-        statusElement.innerText = status;
-        statusElement.className =
-            `overview-field-value status-${status.toLowerCase()}`;
-    });
-
-    // Reopen form after Laravel validation errors
-    const hasValidationErrors =
-        document.querySelector('#formEditView ul') !== null;
-
-    if (hasValidationErrors) {
-
-        mainTableView.style.display = 'none';
-        formEditView.style.display = 'block';
-
-        if (formMethod.value === 'PUT' && formAreaId.value) {
-
-            collectionAreaForm.action =
-                updateUrl.replace('__AREA__', formAreaId.value);
-
-            formTitleHeading.innerText = 'Edit Collection Area';
-            formSubHeading.innerText =
-                'Please correct the information below.';
-
+        if (firstVisibleRow) {
+            updateOverview(firstVisibleRow);
         } else {
-
-            collectionAreaForm.action = storeUrl;
-
-            formTitleHeading.innerText = 'Add Collection Area';
-            formSubHeading.innerText =
-                'Please correct the information below.';
+            clearOverview();
         }
     }
 
-    // Mobile sidebar
-    const menuToggleBtn = document.getElementById('menuToggleBtn');
-    const sidebar = document.getElementById('sidebar');
-    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    // ==========================================
+    // CLEAR OVERVIEW
+    // ==========================================
 
-    if (menuToggleBtn && sidebar && sidebarOverlay) {
+    function clearOverview() {
 
-        menuToggleBtn.addEventListener('click', function () {
-            sidebar.classList.add('mobile-open');
-            sidebarOverlay.classList.add('active');
-        });
+        const fields = [
+            'overviewTitle',
+            'overviewZone',
+            'overviewRoute',
+            'overviewDay',
+            'overviewFreq',
+            'overviewStatus'
+        ];
 
-        sidebarOverlay.addEventListener('click', function () {
-            sidebar.classList.remove('mobile-open');
-            sidebarOverlay.classList.remove('active');
+        fields.forEach(function (id) {
+
+            const element = document.getElementById(id);
+
+            if (element) {
+                element.textContent =
+                    id === 'overviewTitle'
+                        ? 'No matching collection area'
+                        : '—';
+            }
+
         });
     }
 
-    filterTable();
+    // ==========================================
+    // DELETE CONFIRMATION
+    // ==========================================
+
+    function handleDeleteConfirmation(event) {
+
+        const confirmed = window.confirm(
+            'Are you sure you want to delete this collection area? This action cannot be undone.'
+        );
+
+        if (!confirmed) {
+            event.preventDefault();
+        }
+    }
+
+    // ==========================================
+    // TABLE EVENT DELEGATION
+    // ==========================================
+
+    if (tableBody) {
+
+        tableBody.addEventListener('click', function (event) {
+
+            const editButton = event.target.closest('.btn-edit-area');
+
+            if (editButton) {
+                event.preventDefault();
+                openEditForm(editButton);
+                return;
+            }
+
+            const deleteForm = event.target.closest('.delete-area-form');
+
+            if (deleteForm) {
+                return;
+            }
+
+            const selectedRow = event.target.closest('.area-row');
+
+            if (selectedRow) {
+                updateOverview(selectedRow);
+            }
+
+        });
+
+        tableBody.addEventListener('submit', function (event) {
+
+            const deleteForm = event.target.closest('.delete-area-form');
+
+            if (deleteForm) {
+                handleDeleteConfirmation(event);
+            }
+
+        });
+    }
+
+    // ==========================================
+    // BUTTON EVENTS
+    // ==========================================
+
+    if (openAddButton) {
+        openAddButton.addEventListener('click', openAddForm);
+    }
+
+    if (backButton) {
+        backButton.addEventListener('click', function () {
+            showTableView();
+        });
+    }
+
+    if (cancelButton) {
+        cancelButton.addEventListener('click', function () {
+            showTableView();
+        });
+    }
+
+    // ==========================================
+    // FILTER EVENTS
+    // ==========================================
+
+    if (searchInput) {
+        searchInput.addEventListener('input', filterAreas);
+    }
+
+    if (statusSelect) {
+        statusSelect.addEventListener('change', filterAreas);
+    }
+
+    if (daySelect) {
+        daySelect.addEventListener('change', filterAreas);
+    }
+
+    // Global header search also searches collection areas.
+    if (globalSearch && searchInput) {
+
+        globalSearch.addEventListener('input', function () {
+
+            searchInput.value = globalSearch.value;
+
+            filterAreas();
+        });
+    }
+
+    // ==========================================
+    // VALIDATION ERROR HANDLING
+    // ==========================================
+
+    const hasValidationErrors =
+        areaForm.dataset.hasErrors === '1';
+
+    if (hasValidationErrors) {
+        showFormView();
+    }
+
+    // ==========================================
+    // INITIAL OVERVIEW
+    // ==========================================
+
+    filterAreas();
+
+    // ==========================================
+    // SIDEBAR MOBILE TOGGLE
+    // ==========================================
+
+    const menuButton = document.getElementById('menuToggleBtn');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (menuButton && sidebar) {
+
+        menuButton.addEventListener('click', function () {
+
+            sidebar.classList.toggle('active');
+
+            if (overlay) {
+                overlay.classList.toggle('active');
+            }
+
+        });
+    }
+
+    if (overlay && sidebar) {
+
+        overlay.addEventListener('click', function () {
+
+            sidebar.classList.remove('active');
+            overlay.classList.remove('active');
+
+        });
+    }
 
 });

@@ -16,99 +16,325 @@ use App\Models\AdminNotificationState;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use App\Models\Barangay;
-
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use App\Models\User;
 class AdminController extends Controller
 {
-    // =====================================================
-    // DASHBOARD
-    // =====================================================
+    
+public function dashboard()
+{
+    /*
+    |--------------------------------------------------------------------------
+    | 1. TODAY'S WORKER ASSIGNMENTS
+    |--------------------------------------------------------------------------
+    */
 
-    public function dashboard()
-    {
-        $collectionRoutes = CollectionRoute::orderBy('record_key')->get();
+    $todayAssignments = WorkerAssignment::whereDate(
+        'collection_date',
+        today()
+    )
+        ->orderBy('id')
+        ->get();
 
-        $systemActivities = SystemActivity::orderByDesc('occurred_at')
-            ->take(10)
-            ->get();
+    // Get monitoring records linked to today's assignments.
+    $monitorings = CollectionMonitoring::whereIn(
+        'worker_assignment_id',
+        $todayAssignments->pluck('id')
+    )
+        ->get()
+        ->keyBy('worker_assignment_id');
 
-        $activeRoutes = CollectionRoute::where('status', 'Active')->count();
+    // Build the collection list from actual assignments.
+    $collectionRoutes = $todayAssignments->map(
+        function ($assignment) use ($monitorings) {
 
-        $activeActivities = CollectionMonitoring::where(
-            'collection_status',
-            'In Progress'
-        )->count();
+            $monitoring = $monitorings->get($assignment->id);
 
-        $newReports = CollectionProblemReport::where('status', 'New')
-            ->latest('report_date')
-            ->get();
+            $status = $monitoring->collection_status
+                ?? $assignment->status
+                ?? 'Pending';
 
-        $pendingActions = ReportActionResolution::where(
-            'final_status',
-            'Action Taken'
-        )->count();
+            /*
+             * This is a status-based progress indicator.
+             * It is not a measured percentage of work completed.
+             */
+            $progress = match ($status) {
+                'Completed' => 100,
+                'In Progress' => 50,
+                'Delayed' => 25,
+                default => 0,
+            };
 
-        $todayAlerts = CollectionAlert::whereDate('sent_at', today())->count();
+            return (object) [
+                'id' => $assignment->id,
 
-        $stats = [
-            'active_routes' => $activeRoutes,
-            'active_activities' => $activeActivities,
-            'new_reports' => $newReports->count(),
-            'pending_actions' => $pendingActions,
-            'today_alerts' => $todayAlerts,
-        ];
+                'record_key' => $monitoring->activity_id
+                    ?? 'WA-' . str_pad(
+                        $assignment->id,
+                        5,
+                        '0',
+                        STR_PAD_LEFT
+                    ),
 
-        return view('admin.dashboard', compact(
-            'collectionRoutes',
-            'systemActivities',
-            'newReports',
-            'stats'
-        ));
+                'area' => $assignment->area_route
+                    ?? 'Unspecified Area',
+
+                'route_number' => $monitoring->activity_id
+                    ?? 'WA-' . str_pad(
+                        $assignment->id,
+                        5,
+                        '0',
+                        STR_PAD_LEFT
+                    ),
+
+                'status' => $status,
+
+                'progress' => $progress,
+
+                'team' => $monitoring->assigned_worker
+                    ?? $assignment->assigned_workers
+                    ?? 'Not assigned',
+            ];
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | 2. NEW RESIDENT REPORTS
+    |--------------------------------------------------------------------------
+    */
+
+    $newReportCount = CollectionProblemReport::where(
+        'status',
+        'New'
+    )->count();
+
+    $newReports = CollectionProblemReport::where(
+        'status',
+        'New'
+    )
+        ->orderByDesc('created_at')
+        ->take(5)
+        ->get();
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3. RECENT UPDATES
+    |--------------------------------------------------------------------------
+    */
+
+    $updates = collect();
+
+    // Existing system activity records.
+    $existingActivities = SystemActivity::orderByDesc('occurred_at')
+        ->take(10)
+        ->get();
+
+    foreach ($existingActivities as $activity) {
+        $updates->push((object) [
+            'message' => $activity->message,
+            'occurred_at' => $activity->occurred_at,
+        ]);
     }
+
+    // New resident reports.
+    $recentReports = CollectionProblemReport::latest()
+        ->take(10)
+        ->get();
+
+    foreach ($recentReports as $report) {
+        $updates->push((object) [
+            'message' => 'New resident report submitted: '
+                . ($report->report_id ?? $report->id)
+                . ' - '
+                . ($report->type ?? 'Unspecified problem'),
+
+            'occurred_at' => $report->created_at,
+        ]);
+    }
+
+    // Worker assignments.
+    $recentAssignments = WorkerAssignment::latest()
+        ->take(10)
+        ->get();
+
+    foreach ($recentAssignments as $assignment) {
+        $updates->push((object) [
+            'message' => 'Worker assignment created for '
+                . ($assignment->area_route ?? 'Unspecified area')
+                . '. Assigned personnel: '
+                . ($assignment->assigned_workers ?? 'Not assigned'),
+
+            'occurred_at' => $assignment->created_at,
+        ]);
+    }
+
+    // Collection monitoring updates.
+    $recentMonitoring = CollectionMonitoring::latest('updated_at')
+        ->take(10)
+        ->get();
+
+    foreach ($recentMonitoring as $monitoring) {
+        $updates->push((object) [
+            'message' => 'Collection status updated for '
+                . ($monitoring->area_route ?? 'Unspecified area')
+                . ': '
+                . ($monitoring->collection_status ?? 'Pending'),
+
+            'occurred_at' => $monitoring->updated_at,
+        ]);
+    }
+
+    // Alerts sent by the administrator.
+    $recentAlerts = CollectionAlert::latest('sent_at')
+        ->take(10)
+        ->get();
+
+    foreach ($recentAlerts as $alert) {
+        $updates->push((object) [
+            'message' => 'Collection alert sent to '
+                . ($alert->area ?? 'Unspecified area')
+                . ': '
+                . ($alert->message ?? ''),
+
+            'occurred_at' => $alert->sent_at,
+        ]);
+    }
+
+    // Report action resolutions.
+    $recentResolutions = ReportActionResolution::latest('action_date')
+        ->take(10)
+        ->get();
+
+    foreach ($recentResolutions as $resolution) {
+        $updates->push((object) [
+            'message' => 'Report '
+                . ($resolution->report_id ?? '')
+                . ' action updated: '
+                . ($resolution->final_status ?? 'Updated'),
+
+            'occurred_at' => $resolution->action_date,
+        ]);
+    }
+
+    // Combine and sort all updates.
+    $systemActivities = $updates
+        ->filter(fn ($item) => !empty($item->occurred_at))
+        ->sortByDesc(
+            fn ($item) => Carbon::parse($item->occurred_at)->timestamp
+        )
+        ->take(10)
+        ->values();
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4. DASHBOARD STATISTICS
+    |--------------------------------------------------------------------------
+    */
+
+    $activeRoutes = $todayAssignments->filter(function ($assignment) use ($monitorings) {
+        $monitoring = $monitorings->get($assignment->id);
+
+        $status = $monitoring->collection_status
+            ?? $assignment->status
+            ?? 'Pending';
+
+        return in_array($status, ['Active', 'Pending', 'In Progress', 'Delayed']);
+    })->count();
+
+    $activeActivities = $monitorings->where(
+        'collection_status',
+        'In Progress'
+    )->count();
+
+    $pendingActions = ReportActionResolution::where(
+        'final_status',
+        'Action Taken'
+    )->count();
+
+    $todayAlerts = CollectionAlert::whereDate(
+        'sent_at',
+        today()
+    )->count();
+
+    $stats = [
+        'active_routes' => $activeRoutes,
+        'active_activities' => $activeActivities,
+        'new_reports' => $newReportCount,
+        'pending_actions' => $pendingActions,
+        'today_alerts' => $todayAlerts,
+    ];
+
+    return view('admin.dashboard', compact(
+        'collectionRoutes',
+        'systemActivities',
+        'newReports',
+        'stats'
+    ));
+}
 
     // =====================================================
     // COLLECTION AREAS
     // =====================================================
 
-    public function collectionAreas()
-    {
-        $areas = CollectionArea::latest()->get();
+   
+public function collectionAreas()
+{
+    $areas = CollectionArea::latest()->get();
 
-        return view('admin.collection-areas', compact('areas'));
-    }
+    $barangays = Barangay::where('status', 'Active')
+        ->orderBy('barangay_name')
+        ->get();
 
-    public function storeCollectionArea(Request $request)
-    {
-        $validated = $request->validate([
-            'zone_name' => 'required|string|max:191',
-            'route_description' => 'required|string|max:191',
-            'collection_day' => 'required|in:Monday,Tuesday,Wednesday,Thursday,Friday',
-            'frequency' => 'required|in:Weekly,Bi-Weekly',
-            'status' => 'required|in:Active,Inactive',
-        ]);
+    return view('admin.collection-areas', compact(
+        'areas',
+        'barangays'
+    ));
+}
 
-        CollectionArea::create($validated);
+public function storeCollectionArea(Request $request)
+{
+    $validated = $request->validate([
+        'zone_name' => [
+            'required',
+            'string',
+            'exists:barangays,barangay_name',
+        ],
+        'route_description' => 'required|string|max:191',
+        'collection_day' => 'required|in:Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday',
+        'frequency' => 'required|in:Weekly,Twice a Week',
+        'status' => 'required|in:Active,Inactive',
+    ]);
 
-        return redirect()
-            ->route('admin.collection-areas')
-            ->with('success', 'Collection area successfully added.');
-    }
+    CollectionArea::create($validated);
 
-    public function updateCollectionArea(Request $request, CollectionArea $area)
-    {
-        $validated = $request->validate([
-            'zone_name' => 'required|string|max:191',
-            'route_description' => 'required|string|max:191',
-            'collection_day' => 'required|in:Monday,Tuesday,Wednesday,Thursday,Friday',
-            'frequency' => 'required|in:Weekly,Bi-Weekly',
-            'status' => 'required|in:Active,Inactive',
-        ]);
+    return redirect()
+        ->route('admin.collection-areas')
+        ->with('success', 'Barangay collection area successfully added.');
+}
 
-        $area->update($validated);
+public function updateCollectionArea(Request $request, CollectionArea $area)
+{
+    $validated = $request->validate([
+        'zone_name' => [
+            'required',
+            'string',
+            'exists:barangays,barangay_name',
+        ],
+        'route_description' => 'required|string|max:191',
+        'collection_day' => 'required|in:Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday',
+        'frequency' => 'required|in:Weekly,Bi-Weekly',
+        'status' => 'required|in:Active,Inactive',
+    ]);
 
-        return redirect()
-            ->route('admin.collection-areas')
-            ->with('success', 'Collection area successfully updated.');
-    }
+    $area->update($validated);
+
+    return redirect()
+        ->route('admin.collection-areas')
+        ->with('success', 'Barangay collection area successfully updated.');
+}
+
 
     public function deleteCollectionArea(CollectionArea $area)
     {
@@ -305,9 +531,9 @@ class AdminController extends Controller
             );
     }
 
-    // =====================================================
+    
     // COLLECTION MONITORING
-    // =====================================================
+   
 
     public function collectionMonitoring()
     {
@@ -329,10 +555,7 @@ class AdminController extends Controller
         );
     }
 
-    /**
-     * Update the actual collection progress.
-     * Called when the admin saves changes in the Details form.
-     */
+  
     public function updateCollectionMonitoring(
         Request $request,
         CollectionMonitoring $monitoring
@@ -374,9 +597,9 @@ class AdminController extends Controller
         ]);
     }
 
-    // =====================================================
+
     // COLLECTION ALERTS
-    // =====================================================
+
 
  public function collectionAlerts()
 {
@@ -423,10 +646,6 @@ class AdminController extends Controller
         ->with('success', 'Collection alert sent successfully!');
 }
 
-    // =====================================================
-    // PROBLEM REPORTS
-    // =====================================================
-
   // =====================================================
 // PROBLEM REPORTS
 // =====================================================
@@ -470,338 +689,395 @@ public function problemReports()
     // ACTION RESOLUTION
     // =====================================================
 
-    public function actionResolution()
-    {
-        // Get previously recorded actions and resolutions.
-        $actionData = ReportActionResolution::latest('action_date')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'id' => $item->report_id,
-                    'problem' => $item->problem,
-                    'zone' => $item->zone,
+   public function actionResolution()
+{
+    // Get previously recorded actions and resolutions.
+    $actionData = ReportActionResolution::latest('action_date')
+        ->get()
+        ->map(function ($item) {
+            return [
+                'id' => $item->report_id,
+                'problem' => $item->problem,
+                'zone' => $item->zone,
 
-                    'reportDate' => $item->report_date
-                        ? $item->report_date->format('F d, Y')
-                        : '',
+                'reportDate' => $item->report_date
+                    ? Carbon::parse($item->report_date)->format('F d, Y')
+                    : '',
 
-                    'reportDateValue' => $item->report_date
-                        ? $item->report_date->format('Y-m-d')
-                        : '',
+                'reportDateValue' => $item->report_date
+                    ? Carbon::parse($item->report_date)->format('Y-m-d')
+                    : '',
 
-                    'action' => $item->action_taken,
-                    'actionDetails' => $item->action_details,
+                'action' => $item->action_taken,
+                'actionDetails' => $item->action_details,
 
-                    'date' => $item->action_date
-                        ? $item->action_date->format('M. d, Y')
-                        : '',
+                'date' => $item->action_date
+                    ? Carbon::parse($item->action_date)->format('M. d, Y')
+                    : '',
 
-                    'dateValue' => $item->action_date
-                        ? $item->action_date->format('Y-m-d')
-                        : '',
+                'dateValue' => $item->action_date
+                    ? Carbon::parse($item->action_date)->format('Y-m-d')
+                    : '',
 
-                    'status' => $item->final_status,
+                'status' => $item->final_status,
 
-                    'statusClass' => $item->final_status === 'Resolved'
-                        ? 'resolved'
-                        : 'action-taken',
+                'statusClass' => $item->final_status === 'Resolved'
+                    ? 'resolved'
+                    : 'action-taken',
 
-                    'resolutionDetails' => $item->resolution_details,
-                ];
-            });
+                'resolutionDetails' => $item->resolution_details,
+            ];
+        });
 
-        // Get submitted problem reports for the dropdown.
-        $problemReports = CollectionProblemReport::latest('created_at')
-            ->get();
+    // Get report IDs that already have an action/resolution record.
+    $recordedReportIds = ReportActionResolution::pluck('report_id');
 
-        return view('admin.action-resolution', compact(
-            'actionData',
-            'problemReports'
-        ));
-    }
+    // Only show reports that do not yet have an action/resolution record.
+    $problemReports = CollectionProblemReport::whereNotIn(
+        'report_id',
+        $recordedReportIds
+    )
+        ->orderByDesc('created_at')
+        ->get();
 
-    public function storeActionResolution(Request $request)
-    {
-        $validated = $request->validate([
-            'report_id' => 'required|string|max:20',
-            'problem' => 'required|string|max:191',
-            'zone' => 'nullable|string|max:191',
-            'report_date' => 'nullable|date',
-            'action_taken' => 'required|string|max:255',
-            'action_details' => 'nullable|string',
-            'action_date' => 'required|date',
-            'final_status' => 'required|in:Resolved,Action Taken',
-            'resolution_details' => 'nullable|string',
-        ]);
+    return view('admin.action-resolution', compact(
+        'actionData',
+        'problemReports'
+    ));
+}
+public function storeActionResolution(Request $request)
+{
+    $validated = $request->validate([
+        'report_id' => 'required|string|max:20|exists:collection_problem_reports,report_id',
+        'problem' => 'required|string|max:191',
+        'zone' => 'nullable|string|max:191',
+        'report_date' => 'nullable|date',
+        'action_taken' => 'required|string|max:255',
+        'action_details' => 'nullable|string',
+        'action_date' => 'required|date',
+        'final_status' => 'required|in:Resolved,Action Taken',
+        'resolution_details' => 'nullable|string',
+    ]);
 
-        ReportActionResolution::updateOrCreate(
-            ['report_id' => $validated['report_id']],
-            [
-                'problem' => $validated['problem'],
-                'zone' => $validated['zone'] ?? null,
-                'report_date' => $validated['report_date'] ?? null,
-                'action_taken' => $validated['action_taken'],
-                'action_details' => $validated['action_details'] ?? null,
-                'action_date' => $validated['action_date'],
-                'final_status' => $validated['final_status'],
-                'resolution_details' => $validated['resolution_details'] ?? null,
-            ]
-        );
+    // Prevent recording the same report more than once.
+    $alreadyRecorded = ReportActionResolution::where(
+        'report_id',
+        $validated['report_id']
+    )->exists();
 
+    if ($alreadyRecorded) {
         return redirect()
             ->route('admin.action-resolution')
-            ->with('success', 'Action and resolution saved successfully.');
+            ->withErrors([
+                'report_id' => 'This report already has an action or resolution record.'
+            ])
+            ->withInput();
     }
 
-    // =====================================================
-    // SERVICE HISTORY
-    // =====================================================
+    // Create a new action/resolution record.
+    ReportActionResolution::create([
+        'report_id' => $validated['report_id'],
+        'problem' => $validated['problem'],
+        'zone' => $validated['zone'] ?? null,
+        'report_date' => $validated['report_date'] ?? null,
+        'action_taken' => $validated['action_taken'],
+        'action_details' => $validated['action_details'] ?? null,
+        'action_date' => $validated['action_date'],
+        'final_status' => $validated['final_status'],
+        'resolution_details' => $validated['resolution_details'] ?? null,
+    ]);
 
-    public function serviceHistory()
-    {
-        /*
-        |--------------------------------------------------------------------------
-        | Date formatter
-        |--------------------------------------------------------------------------
-        */
-
-        $formatDate = function ($value) {
-            if (empty($value)) {
-                return '';
-            }
-
-            try {
-                return Carbon::parse($value)->format('Y-m-d');
-            } catch (\Throwable $e) {
-                return '';
-            }
-        };
-
-        /*
-        |--------------------------------------------------------------------------
-        | 1. Historical Service Records
-        |--------------------------------------------------------------------------
-        */
-
-        $historyRecords = ServiceHistory::select(
-            'record_type',
-            'summary',
-            'related_id',
-            'recorded_at',
-            'activity_date'
-        )
-            ->orderByDesc('recorded_at')
-            ->get()
-            ->map(function ($record) use ($formatDate) {
-                $badgeClasses = [
-                    'Collection Activity' => 'collection-activity',
-                    'Worker Assignment' => 'worker-assignment',
-                    'Alert Sent' => 'alert-sent',
-                    'Problem Report' => 'problem-report',
-                    'Action Taken' => 'action-taken',
-                ];
-
-                return [
-                    'timestamp' => $record->recorded_at
-                        ? $record->recorded_at->format('M d, Y, h:i A')
-                        : '',
-
-                    'type' => $record->record_type,
-
-                    'badgeClass' => $badgeClasses[$record->record_type] ?? '',
-
-                    'summary' => $record->summary,
-
-                    'relatedId' => $record->related_id,
-
-                    'date' => $formatDate(
-                        $record->activity_date ?? $record->recorded_at
-                    ),
-                ];
-            })
-            ->values();
-
-        /*
-        |--------------------------------------------------------------------------
-        | 2. Operational Analytics
-        |--------------------------------------------------------------------------
-        */
-
-        $analytics = [];
-
-        // Collection Monitoring.
-        $monitorings = CollectionMonitoring::select(
-            'id',
-            'activity_id',
-            'collection_date',
-            'area_route',
-            'collection_status',
-            'collection_outcome',
-            'remarks'
-        )->get();
-
-        foreach ($monitorings as $record) {
-            $analytics[] = [
-                'type' => 'Collection Activity',
-                'date' => $formatDate($record->collection_date),
-                'area' => $record->area_route ?? '',
-                'status' => $record->collection_status ?? '',
-                'outcome' => $record->collection_outcome ?? '',
-                'category' => '',
-                'summary' => 'Collection Activity - ' . ($record->activity_id ?? ''),
-                'relatedId' => $record->activity_id ?? '',
-                'remarks' => $record->remarks ?? '',
-            ];
-        }
-
-        // Worker Assignments.
-        $assignments = WorkerAssignment::select(
-            'id',
-            'collection_date',
-            'area_route',
-            'assigned_workers',
-            'status'
-        )->get();
-
-        foreach ($assignments as $record) {
-            $analytics[] = [
-                'type' => 'Worker Assignment',
-                'date' => $formatDate($record->collection_date),
-                'area' => $record->area_route ?? '',
-                'status' => $record->status ?? '',
-                'outcome' => '',
-                'category' => '',
-                'summary' => 'Workers Assigned - ' . ($record->area_route ?? ''),
-                'relatedId' => 'WA-' . $record->id,
-                'worker' => $record->assigned_workers ?? '',
-            ];
-        }
-
-        // Collection Alerts.
-        $alerts = CollectionAlert::select(
-            'id',
-            'sent_at',
-            'area',
-            'type',
-            'message',
-            'status'
-        )->get();
-
-        foreach ($alerts as $record) {
-            $analytics[] = [
-                'type' => 'Alert Sent',
-                'date' => $formatDate($record->sent_at),
-                'area' => $record->area ?? '',
-                'status' => $record->status ?? '',
-                'outcome' => '',
-                'category' => $record->type ?? '',
-                'summary' => $record->message ?? 'Alert Sent',
-                'relatedId' => 'A-' . $record->id,
-            ];
-        }
-
-        // Collection Problem Reports.
-        $problems = CollectionProblemReport::select(
-            'id',
+    // Update the original resident report when it is resolved.
+    if ($validated['final_status'] === 'Resolved') {
+        CollectionProblemReport::where(
             'report_id',
-            'report_date',
-            'area',
-            'type',
-            'status',
-            'notes'
-        )->get();
-
-        foreach ($problems as $record) {
-            $analytics[] = [
-                'type' => 'Problem Report',
-                'date' => $formatDate($record->report_date),
-                'area' => $record->area ?? '',
-                'status' => $record->status ?? '',
-                'outcome' => '',
-                'category' => $record->type ?? 'Unspecified',
-                'summary' => $record->notes
-                    ?: 'Problem Reported - ' . ($record->report_id ?? ''),
-                'relatedId' => $record->report_id ?? '',
-            ];
-        }
-
-        // Report Action Resolutions.
-        $resolutions = ReportActionResolution::select(
-            'id',
-            'report_id',
-            'action_date',
-            'zone',
-            'final_status',
-            'action_taken',
-            'action_details',
-            'resolution_details'
-        )->get();
-
-        foreach ($resolutions as $record) {
-            $analytics[] = [
-                'type' => 'Action Taken',
-                'date' => $formatDate($record->action_date),
-                'area' => $record->zone ?? '',
-                'status' => $record->final_status ?? '',
-                'outcome' => '',
-                'category' => '',
-                'summary' => $record->action_taken
-                    ?: ($record->action_details ?: 'Action Taken'),
-                'relatedId' => 'RES-' . str_pad(
-                    $record->id,
-                    2,
-                    '0',
-                    STR_PAD_LEFT
-                ),
-                'remarks' => $record->resolution_details ?? '',
-            ];
-        }
-
-        /*
-        |--------------------------------------------------------------------------
-        | 3. Dynamic Area Options
-        |--------------------------------------------------------------------------
-        */
-
-        $areaMap = [];
-
-        foreach ($analytics as $record) {
-            $area = trim($record['area'] ?? '');
-
-            if ($area === '') {
-                continue;
-            }
-
-            // Normalize different dash characters and spacing.
-            $normalized = mb_strtolower(
-                preg_replace('/\s+/', ' ', str_replace(
-                    ['–', '—', '−'],
-                    '-',
-                    $area
-                ))
-            );
-
-            if (!isset($areaMap[$normalized])) {
-                $areaMap[$normalized] = $area;
-            }
-        }
-
-        $areaOptions = array_values($areaMap);
-
-        sort($areaOptions, SORT_NATURAL | SORT_FLAG_CASE);
-
-        /*
-        |--------------------------------------------------------------------------
-        | 4. Send Data to Blade
-        |--------------------------------------------------------------------------
-        */
-
-        return view('admin.service-history', [
-            'historyRecords' => $historyRecords,
-            'analytics' => $analytics,
-            'areaOptions' => $areaOptions,
+            $validated['report_id']
+        )->update([
+            'status' => 'Resolved',
         ]);
     }
+
+    return redirect()
+        ->route('admin.action-resolution')
+        ->with('success', 'Action and resolution saved successfully.');
+}
+
+public function serviceHistory()
+{
+    /*
+    |--------------------------------------------------------------------------
+    | Date formatter
+    |--------------------------------------------------------------------------
+    */
+
+    $formatDate = function ($value) {
+        if (empty($value)) {
+            return '';
+        }
+
+        try {
+            return Carbon::parse($value)->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return '';
+        }
+    };
+
+    $formatTimestamp = function ($value) {
+        if (empty($value)) {
+            return '';
+        }
+
+        try {
+            return Carbon::parse($value)->format('M d, Y, h:i A');
+        } catch (\Throwable $e) {
+            return '';
+        }
+    };
+
+    /*
+    |--------------------------------------------------------------------------
+    | 1. Historical Service Records
+    |--------------------------------------------------------------------------
+    */
+
+    $historyRecords = ServiceHistory::select(
+        'record_type',
+        'summary',
+        'related_id',
+        'recorded_at',
+        'activity_date'
+    )
+        ->orderByDesc('recorded_at')
+        ->get()
+        ->map(function ($record) use ($formatDate, $formatTimestamp) {
+
+            $badgeClasses = [
+                'Collection Activity' => 'badge-activity',
+                'Worker Assignment' => 'badge-worker',
+                'Alert Sent' => 'badge-alert',
+                'Problem Report' => 'badge-problem',
+                'Action Taken' => 'badge-action',
+            ];
+
+            return [
+                'timestamp' => $formatTimestamp($record->recorded_at),
+
+                'type' => $record->record_type ?? 'Other',
+
+                'badgeClass' => $badgeClasses[
+                    $record->record_type ?? ''
+                ] ?? 'badge-action',
+
+                'summary' => $record->summary ?? 'No description available.',
+
+                'relatedId' => (string) ($record->related_id ?? ''),
+
+                'date' => $formatDate(
+                    $record->activity_date ?? $record->recorded_at
+                ),
+            ];
+        })
+        ->values();
+
+    /*
+    |--------------------------------------------------------------------------
+    | 2. Operational Analytics
+    |--------------------------------------------------------------------------
+    */
+
+    $analytics = [];
+
+    // COLLECTION MONITORING
+    $monitorings = CollectionMonitoring::select(
+        'id',
+        'activity_id',
+        'collection_date',
+        'area_route',
+        'collection_status',
+        'collection_outcome',
+        'remarks'
+    )
+        ->orderByDesc('collection_date')
+        ->get();
+
+    foreach ($monitorings as $record) {
+        $analytics[] = [
+            'type' => 'Collection Activity',
+            'date' => $formatDate($record->collection_date),
+            'area' => $record->area_route ?? '',
+            'status' => $record->collection_status ?? '',
+            'outcome' => $record->collection_outcome ?? '',
+            'category' => '',
+            'summary' => 'Collection Activity - ' . (
+                $record->activity_id ?? ''
+            ),
+            'relatedId' => (string) ($record->activity_id ?? ''),
+            'worker' => '',
+            'remarks' => $record->remarks ?? '',
+        ];
+    }
+
+    // WORKER ASSIGNMENTS
+    $assignments = WorkerAssignment::select(
+        'id',
+        'collection_date',
+        'area_route',
+        'assigned_workers',
+        'status'
+    )
+        ->orderByDesc('collection_date')
+        ->get();
+
+    foreach ($assignments as $record) {
+        $analytics[] = [
+            'type' => 'Worker Assignment',
+            'date' => $formatDate($record->collection_date),
+            'area' => $record->area_route ?? '',
+            'status' => $record->status ?? '',
+            'outcome' => '',
+            'category' => '',
+            'summary' => 'Workers Assigned - ' . (
+                $record->area_route ?? ''
+            ),
+            'relatedId' => 'WA-' . $record->id,
+            'worker' => $record->assigned_workers ?? '',
+            'remarks' => '',
+        ];
+    }
+
+    // COLLECTION ALERTS
+    $alerts = CollectionAlert::select(
+        'id',
+        'sent_at',
+        'area',
+        'type',
+        'message',
+        'status'
+    )
+        ->orderByDesc('sent_at')
+        ->get();
+
+    foreach ($alerts as $record) {
+        $analytics[] = [
+            'type' => 'Alert Sent',
+            'date' => $formatDate($record->sent_at),
+            'area' => $record->area ?? '',
+            'status' => $record->status ?? '',
+            'outcome' => '',
+            'category' => $record->type ?? '',
+            'summary' => $record->message ?? 'Alert Sent',
+            'relatedId' => 'A-' . $record->id,
+            'worker' => '',
+            'remarks' => '',
+        ];
+    }
+
+    // COLLECTION PROBLEM REPORTS
+    $problems = CollectionProblemReport::select(
+        'id',
+        'report_id',
+        'report_date',
+        'area',
+        'type',
+        'status',
+        'notes'
+    )
+        ->orderByDesc('report_date')
+        ->get();
+
+    foreach ($problems as $record) {
+        $analytics[] = [
+            'type' => 'Problem Report',
+            'date' => $formatDate($record->report_date),
+            'area' => $record->area ?? '',
+            'status' => $record->status ?? '',
+            'outcome' => '',
+            'category' => $record->type ?? 'Unspecified',
+            'summary' => $record->notes
+                ?: 'Problem Reported - ' . ($record->report_id ?? ''),
+            'relatedId' => (string) ($record->report_id ?? ''),
+            'worker' => '',
+            'remarks' => $record->notes ?? '',
+        ];
+    }
+
+    // REPORT ACTION RESOLUTIONS
+    $resolutions = ReportActionResolution::select(
+        'id',
+        'report_id',
+        'action_date',
+        'zone',
+        'final_status',
+        'action_taken',
+        'action_details',
+        'resolution_details'
+    )
+        ->orderByDesc('action_date')
+        ->get();
+
+    foreach ($resolutions as $record) {
+        $analytics[] = [
+            'type' => 'Action Taken',
+            'date' => $formatDate($record->action_date),
+            'area' => $record->zone ?? '',
+            'status' => $record->final_status ?? '',
+            'outcome' => '',
+            'category' => '',
+            'summary' => $record->action_taken
+                ?: ($record->action_details ?: 'Action Taken'),
+
+            // Use the actual report ID to link the action to its report.
+            'relatedId' => (string) ($record->report_id ?? ''),
+
+            'worker' => '',
+            'remarks' => $record->resolution_details ?? '',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3. Dynamic Area Options
+    |--------------------------------------------------------------------------
+    */
+
+    $areaMap = [];
+
+    foreach ($analytics as $record) {
+        $area = trim((string) ($record['area'] ?? ''));
+
+        if ($area === '') {
+            continue;
+        }
+
+        $normalized = mb_strtolower(
+            preg_replace(
+                '/\s+/',
+                ' ',
+                str_replace(['–', '—', '−'], '-', $area)
+            )
+        );
+
+        if (!isset($areaMap[$normalized])) {
+            $areaMap[$normalized] = $area;
+        }
+    }
+
+    $areaOptions = array_values($areaMap);
+
+    sort($areaOptions, SORT_NATURAL | SORT_FLAG_CASE);
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4. Return Data to Blade
+    |--------------------------------------------------------------------------
+    */
+
+    return view('admin.service-history', [
+        'historyRecords' => $historyRecords,
+        'analytics' => $analytics,
+        'areaOptions' => $areaOptions,
+    ]);
+}
 
     // =====================================================
     // NOTIFICATIONS
@@ -925,8 +1201,66 @@ public function problemReports()
     // ACCOUNT SETTINGS
     // =====================================================
 
-    public function accountSettings()
-    {
-        return view('admin.accountsettings');
+   
+public function accountSettings()
+{
+    return view('admin.accountsettings', [
+        'user' => Auth::user(),
+    ]);
+}
+
+public function updateAccountSettings(Request $request)
+{
+    $validated = $request->validate([
+        'phone' => ['nullable', 'string', 'max:30'],
+        'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        'language' => ['required', Rule::in(['en-US', 'en-UK', 'fil-PH'])],
+    ]);
+
+   $user = User::query()->findOrFail(Auth::id());
+
+    $user->phone = $validated['phone'] ?? null;
+    $user->notify_approaching = $request->boolean('notify_approaching');
+    $user->notify_delays = $request->boolean('notify_delays');
+    $user->newsletter = $request->boolean('newsletter');
+    $user->language = $validated['language'];
+
+    if ($request->hasFile('avatar')) {
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        $user->avatar_path = $request->file('avatar')
+            ->store('admin-avatars', 'public');
     }
+
+    $user->save();
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Account settings saved successfully!',
+        'avatar_url' => $user->avatar_path
+            ? asset('storage/' . $user->avatar_path)
+            : null,
+    ]);
+}
+
+public function updateAccountPassword(Request $request)
+{
+    $validated = $request->validate([
+        'current_password' => ['required', 'current_password'],
+        'password' => ['required', 'string', 'min:8', 'confirmed'],
+    ]);
+$user = User::query()->findOrFail(Auth::id());
+
+    // The User model's hashed cast hashes the new password.
+    $user->password = $validated['password'];
+    $user->save();
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Password changed successfully!',
+    ]);
+}
+
 }

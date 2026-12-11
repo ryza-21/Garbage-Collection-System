@@ -120,6 +120,11 @@ Route::middleware('auth')->group(function () {
             // Account Settings
             Route::get('/account-settings', [AdminController::class, 'accountSettings'])
                 ->name('account-settings');
+                Route::post('/account-settings', [AdminController::class, 'updateAccountSettings'])
+    ->name('account-settings.update');
+
+Route::post('/account-settings/password', [AdminController::class, 'updateAccountPassword'])
+    ->name('account-settings.password');
 
         });
 
@@ -167,7 +172,8 @@ Route::middleware('auth')->group(function () {
             // Account Settings
             Route::get('/account-settings', [UserController::class, 'accountSettings'])
                 ->name('accountsettings');
-
+            Route::post('/account-settings', [UserController::class, 'updateAccountSettings'])
+    ->name('user.accountsettings.update');
         });
 
 });

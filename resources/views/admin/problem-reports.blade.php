@@ -19,33 +19,58 @@
 </head>
 
 <body>
+ @php
+        $admin = auth()->user();
 
+        $adminName = $admin->name
+            ?? trim(($admin->first_name ?? '') . ' ' . ($admin->last_name ?? ''))
+            ?: 'Admin Panel';
+
+        $adminAvatar = $admin && $admin->avatar_path
+            ? asset('storage/' . $admin->avatar_path)
+            : asset('assets/images/images.jpg');
+    @endphp
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar">
 
-    <div>
+    <div class="sidebar-main">
+
+        <!-- LOGO -->
         <div class="sidebar-logo">
             <div class="sidebar-logo-icon">
-                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <i class="fa-solid fa-trash-can"></i>
             </div>
-            <div class="sidebar-logo-text">Garbage Collection System</div>
+
+            <div class="sidebar-logo-text">
+                Garbage Collection System
+            </div>
         </div>
 
+        <!-- ADMIN PROFILE -->
         <div class="profile-card">
-            <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                 alt="Admin profile"
-                 class="profile-avatar">
+            <img
+                src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                alt="Admin Profile"
+                class="profile-avatar"
+            >
 
             <div class="profile-info">
-                <span class="profile-name">Admin Panel</span>
-                <span class="profile-role">System Administrator</span>
+                <span class="profile-name">
+                    {{ $admin->name ?? 'Admin Panel' }}
+                </span>
             </div>
         </div>
 
+        <!-- NAVIGATION -->
         <div class="nav-label">NAVIGATION</div>
 
         <ul class="nav-list">
+
             <li>
                 <a href="{{ route('admin.dashboard') }}"
                    class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
@@ -58,7 +83,7 @@
 
             <li>
                 <a href="{{ route('admin.collection-areas') }}"
-                   class="nav-item {{ request()->routeIs('admin.collection-areas') ? 'active' : '' }}">
+                   class="nav-item {{ request()->routeIs('admin.collection-areas*') ? 'active' : '' }}">
                     <div class="nav-item-left">
                         <i class="fa-regular fa-calendar-check"></i>
                         <span>Collection Areas</span>
@@ -125,37 +150,41 @@
                     </div>
                 </a>
             </li>
+
         </ul>
+
     </div>
 
-    <form method="POST" action="{{ route('logout') }}" style="margin:0; padding:0; width:100%;">
-        @csrf
+     <form method="POST" action="{{ route('logout') }}" style="margin: 0; padding: 0; width: 100%;">
+            @csrf
 
-        <button type="submit"
-                class="profile-card"
-                style="margin-bottom:0; width:100%; border:none; background:#217B80; cursor:pointer; display:flex; align-items:center; justify-content:space-between; text-align:left; padding:12px 14px; border-radius:12px;">
+            <button type="submit"
+                    class="profile-card"
+                    style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px; transition: background 0.2s;"
+                    onmouseover="this.style.background='#1D8085'"
+                    onmouseout="this.style.background='#217B80'"
+                    title="Click to Logout">
 
-            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-                <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                     alt="Admin Profile"
-                     class="profile-avatar">
+                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                    <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                         alt="Admin Profile"
+                         class="profile-avatar">
 
-                <div class="profile-info" style="display:flex; flex-direction:column; text-align:left;">
-                    <span class="profile-name" style="color:#FFFFFF; font-size:13.5px; font-weight:700;">
-                        Admin Panel
-                    </span>
-
-                    <span class="profile-role" style="color:rgba(255,255,255,0.75); font-size:11px;">
-                        System Administrator
-                    </span>
+                    <div class="profile-info" style="display: flex; flex-direction: column; text-align: left;">
+                        <span class="profile-name" style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">
+                            Admin Panel
+                        </span>
+                        <span class="profile-role" style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">
+                            System Administrator
+                        </span>
+                    </div>
                 </div>
-            </div>
 
-            <div style="color:#FFFFFF; font-size:15px; padding-right:4px;">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i>
-            </div>
-        </button>
-    </form>
+                <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </div>
+            </button>
+        </form>
 
 </aside>
 

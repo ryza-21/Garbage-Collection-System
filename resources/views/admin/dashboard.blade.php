@@ -1,27 +1,48 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <title>Garbage Collection System - Admin Control Center</title>
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
 
     <link rel="stylesheet" href="{{ asset('assets/css/all-admin.css') }}">
 </head>
 
 <body>
 
+    @php
+        $admin = auth()->user();
+
+        $adminName = $admin->name
+            ?? trim(($admin->first_name ?? '') . ' ' . ($admin->last_name ?? ''))
+            ?: 'Admin Panel';
+
+        $adminAvatar = $admin && $admin->avatar_path
+            ? asset('storage/' . $admin->avatar_path)
+            : asset('assets/images/images.jpg');
+    @endphp
+
+    <!-- SIDEBAR OVERLAY -->
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
+    <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
 
-        <div>
+        <div class="sidebar-main">
+
+            <!-- LOGO -->
             <div class="sidebar-logo">
                 <div class="sidebar-logo-icon">
                     <i class="fa-solid fa-trash-can"></i>
@@ -32,6 +53,7 @@
                 </div>
             </div>
 
+            <!-- ADMIN PROFILE -->
             <div class="profile-card">
                 <img
                     src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
@@ -40,11 +62,13 @@
                 >
 
                 <div class="profile-info">
-                    <span class="profile-name">Admin Panel</span>
-                    <span class="profile-role">System Administrator</span>
+                    <span class="profile-name">
+                        {{ $admin->name ?? 'Admin Panel' }}
+                    </span>
                 </div>
             </div>
 
+            <!-- NAVIGATION -->
             <div class="nav-label">NAVIGATION</div>
 
             <ul class="nav-list">
@@ -61,7 +85,7 @@
 
                 <li>
                     <a href="{{ route('admin.collection-areas') }}"
-                       class="nav-item {{ request()->routeIs('admin.collection-areas') ? 'active' : '' }}">
+                       class="nav-item {{ request()->routeIs('admin.collection-areas*') ? 'active' : '' }}">
                         <div class="nav-item-left">
                             <i class="fa-regular fa-calendar-check"></i>
                             <span>Collection Areas</span>
@@ -130,123 +154,68 @@
                 </li>
 
             </ul>
+
         </div>
 
-         <form method="POST"
-          action="{{ route('logout') }}"
-          style="margin: 0; padding: 0; width: 100%;">
+        <!-- LOGOUT -->
+        <form method="POST"
+              action="{{ route('logout') }}"
+              style="margin: 0; padding: 0; width: 100%;">
 
-        @csrf
+            @csrf
 
-        <button type="submit"
-                class="profile-card"
-                style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px;">
+            <button type="submit"
+                    class="profile-card"
+                    style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px; transition: background 0.2s;"
+                    onmouseover="this.style.background='#1D8085'"
+                    onmouseout="this.style.background='#217B80'"
+                    title="Click to Logout">
 
-            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
 
-                <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                     alt="Admin Profile"
-                     class="profile-avatar">
+                    <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                         alt="Admin Profile"
+                         class="profile-avatar">
 
-                <div class="profile-info"
-                     style="display: flex; flex-direction: column; text-align: left;">
+                    <div class="profile-info"
+                         style="display: flex; flex-direction: column; text-align: left;">
 
-                    <span class="profile-name"
-                          style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">
-                        Admin Panel
-                    </span>
+                        <span class="profile-name"
+                              style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">
+                            Admin Panel
+                        </span>
 
-                    <span class="profile-role"
-                          style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">
-                        System Administrator
-                    </span>
+                        <span class="profile-role"
+                              style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">
+                            System Administrator
+                        </span>
 
+                    </div>
                 </div>
 
-            </div>
+                <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </div>
 
-            <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i>
-            </div>
-
-        </button>
-
-    </form>
+            </button>
+        </form>
 
     </aside>
 
+    <!-- MAIN CONTENT WRAPPER -->
     <div class="main-wrapper">
-
-        <header class="top-header">
-
-            <div class="top-header-left">
-
-                <button type="button"
-                        class="menu-toggle-btn"
-                        id="menuToggleBtn"
-                        aria-label="Open navigation menu">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-
-                <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
-
-            </div>
-
-            <div class="top-header-right">
-
-                <div class="header-search">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-
-                    <input
-                        type="text"
-                        id="globalSearch"
-                        placeholder="Search reports, routes, personnel..."
-                        aria-label="Search collection routes"
-                    >
-                </div>
-
-                <a href="{{ route('admin.notifications') }}"
-                   class="header-notification">
-
-                    <i class="fa-regular fa-bell"></i>
-
-                    <span class="header-notification-badge">
-                        {{ $stats['today_alerts'] ?? 0 }} New
-                    </span>
-
-                </a>
-
-                <a href="{{ route('admin.account-settings') }}"
-                   class="header-user">
-
-                    <img
-                        src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                        alt="Admin System"
-                    >
-
-                    <div class="header-user-info">
-                        <span class="header-user-name">Admin System</span>
-                        <span class="header-user-role">ID: #ADM-009 • Root Level</span>
-                    </div>
-
-                </a>
-
-            </div>
-        </header>
 
         <main class="content-area">
 
-            <!-- Dashboard Statistics -->
-
+            <!-- DASHBOARD STATISTICS -->
             <div class="stats-grid">
 
-                <!-- Today's Collection Areas -->
                 <div class="stat-card stat-green">
 
                     <div class="stat-card-top">
                         <div class="stat-card-heading">
                             <span class="stat-card-label">Today's Collection Areas</span>
-                            <span class="stat-card-description">Active Routes</span>
+                            <span class="stat-card-description">Today's Scheduled Assignments</span>
                         </div>
 
                         <div class="stat-card-icon">
@@ -265,13 +234,12 @@
 
                 </div>
 
-                <!-- Active Collection Activities -->
                 <div class="stat-card stat-teal">
 
                     <div class="stat-card-top">
                         <div class="stat-card-heading">
                             <span class="stat-card-label">Active Collection Activities</span>
-                            <span class="stat-card-description">Trucks on Route</span>
+                            <span class="stat-card-description">Currently In Progress</span>
                         </div>
 
                         <div class="stat-card-icon">
@@ -290,7 +258,6 @@
 
                 </div>
 
-                <!-- New Resident Reports -->
                 <div class="stat-card stat-orange">
 
                     <div class="stat-card-top">
@@ -315,13 +282,12 @@
 
                 </div>
 
-                <!-- Pending Actions -->
                 <div class="stat-card stat-red">
 
                     <div class="stat-card-top">
                         <div class="stat-card-heading">
                             <span class="stat-card-label">Pending Actions</span>
-                            <span class="stat-card-description">Pending Resolutions</span>
+                            <span class="stat-card-description">Action Taken Records</span>
                         </div>
 
                         <div class="stat-card-icon">
@@ -342,12 +308,10 @@
 
             </div>
 
-            <!-- Dashboard Main Content -->
-
+            <!-- DASHBOARD MAIN CONTENT -->
             <div class="dashboard-grid">
 
-                <!-- Collection Routes -->
-
+                <!-- TODAY'S COLLECTION LIST -->
                 <div class="content-card">
 
                     <h3 class="card-header-title">
@@ -370,37 +334,11 @@
 
                             <tbody id="collectionTableBody">
 
-                                @forelse($collectionRoutes as $route)
-
-                                    <tr>
-                                        <td>{{ $route->area ?? 'N/A' }}</td>
-
-                                        <td>{{ $route->route_number ?? 'N/A' }}</td>
-
-                                        <td>
-                                            <span class="status-badge {{ strtolower($route->status ?? 'pending') }}">
-                                                {{ $route->status ?? 'Pending' }}
-                                            </span>
-                                        </td>
-
-                                        <td>
-                                            {{ $route->progress ?? 0 }}%
-                                        </td>
-
-                                        <td>
-                                            {{ $route->team ?? 'Not assigned' }}
-                                        </td>
-                                    </tr>
-
-                                @empty
-
-                                    <tr>
-                                        <td colspan="5" class="table-empty-state">
-                                            No collection routes found.
-                                        </td>
-                                    </tr>
-
-                                @endforelse
+                                <tr>
+                                    <td colspan="5" class="table-empty-state">
+                                        Loading collection records...
+                                    </td>
+                                </tr>
 
                             </tbody>
 
@@ -408,83 +346,94 @@
 
                     </div>
 
+                    <div class="dashboard-refresh-info">
+                        <i class="fa-solid fa-rotate"></i>
+                        Dashboard refreshes automatically every 30 seconds.
+                    </div>
+
                 </div>
 
-                <!-- Right Side Dashboard Cards -->
-
+                <!-- RIGHT SIDE DASHBOARD CARDS -->
                 <div class="right-side-stack">
 
-                    <!-- New Resident Reports -->
-
+                    <!-- NEW RESIDENT REPORTS -->
                     <div class="content-card">
 
                         <h3 class="card-header-title">
                             New Resident Reports
                         </h3>
 
-                        @forelse($newReports as $report)
+                        <div id="newReportsList">
 
-                            <div class="report-item">
+                            @forelse($newReports as $report)
 
-                                <div>
-                                    <div class="report-title">
-                                        Report #{{ $report->report_id ?? $report->id }}
+                                <div class="report-item">
+
+                                    <div>
+                                        <div class="report-title">
+                                            Report #{{ $report->report_id ?? $report->id }}
+                                        </div>
+
+                                        <div class="report-sub">
+                                            {{ $report->type ?? 'No problem specified' }}
+                                            •
+                                            {{ $report->area ?? 'No area specified' }}
+                                        </div>
+
+                                        <div class="report-sub">
+                                            {{ $report->created_at
+                                                ? $report->created_at->diffForHumans()
+                                                : 'Date unavailable' }}
+                                        </div>
                                     </div>
 
-                                    <div class="report-sub">
-                                        {{ $report->problem ?? 'No problem specified' }}
-                                        •
-                                        {{ $report->zone ?? 'No area specified' }}
-                                    </div>
+                                    <button type="button"
+                                            class="btn-review"
+                                            data-report-title="Report #{{ $report->report_id ?? $report->id }}"
+                                            data-report-problem="{{ $report->type ?? 'No problem specified' }}"
+                                            data-report-zone="{{ $report->area ?? 'No area specified' }}"
+                                            data-report-date="{{ $report->report_date ?? '' }}"
+                                            onclick="openReportModal(
+                                                this.dataset.reportTitle,
+                                                this.dataset.reportProblem,
+                                                this.dataset.reportZone,
+                                                this.dataset.reportDate
+                                            )">
+                                        Review
+                                    </button>
+
                                 </div>
 
-                                <button
-                                    type="button"
-                                    class="btn-review"
-                                    data-report-title="{{ 'Report #' . ($report->report_id ?? $report->id) }}"
-                                    data-report-problem="{{ $report->problem ?? 'No problem specified' }}"
-                                    data-report-zone="{{ $report->zone ?? 'No area specified' }}"
-                                    onclick="openReportModal(
-                                        this.dataset.reportTitle,
-                                        this.dataset.reportProblem,
-                                        this.dataset.reportZone
-                                    )"
-                                >
-                                    Review
-                                </button>
+                            @empty
 
-                            </div>
+                                <p class="dashboard-empty-message">
+                                    No new resident reports found.
+                                </p>
 
-                        @empty
+                            @endforelse
 
-                            <p class="dashboard-empty-message">
-                                No new resident reports found.
-                            </p>
-
-                        @endforelse
+                        </div>
 
                     </div>
 
-                    <!-- Recent Updates -->
-
+                    <!-- RECENT UPDATES -->
                     <div class="content-card">
 
                         <h3 class="card-header-title">
                             Recent Updates
                         </h3>
 
-                        <div class="updates-list">
+                        <div class="updates-list" id="recentUpdatesList">
 
                             @forelse($systemActivities as $activity)
 
                                 <div class="update-item">
 
                                     <div class="update-icon">
-                                        <i class="fa-solid fa-truck"></i>
+                                        <i class="fa-solid fa-clock"></i>
                                     </div>
 
                                     <div>
-
                                         <div class="update-text">
                                             {{ $activity->message }}
                                         </div>
@@ -494,7 +443,6 @@
                                                 ? \Illuminate\Support\Carbon::parse($activity->occurred_at)->diffForHumans()
                                                 : 'Date unavailable' }}
                                         </div>
-
                                     </div>
 
                                 </div>
@@ -518,9 +466,9 @@
         </main>
 
     </div>
+    <!-- END MAIN CONTENT WRAPPER -->
 
-    <!-- Details Modal -->
-
+    <!-- DETAILS MODAL -->
     <div class="modal-container"
          id="detailsModal"
          role="dialog"
@@ -531,16 +479,12 @@
 
             <div class="modal-header">
 
-                <span id="modalHeaderTitle">
-                    Item Details
-                </span>
+                <span id="modalHeaderTitle">Item Details</span>
 
-                <button
-                    type="button"
-                    id="closeModalIcon"
-                    class="modal-close-icon"
-                    aria-label="Close dialog"
-                >
+                <button type="button"
+                        id="closeModalIcon"
+                        class="modal-close-icon"
+                        aria-label="Close dialog">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
 
@@ -550,7 +494,9 @@
 
             <div class="modal-footer">
 
-                <button type="button" class="btn-modal-close" id="closeModalBtn">
+                <button type="button"
+                        class="btn-modal-close"
+                        id="closeModalBtn">
                     Close
                 </button>
 
@@ -560,10 +506,12 @@
 
     </div>
 
-    <!-- Database Data for JavaScript -->
-
+    <!-- LARAVEL DATABASE DATA -->
     <script type="application/json" id="collectionRoutesData">
-        {!! json_encode($collectionRoutes ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}
+        {!! json_encode(
+            $collectionRoutes ?? [],
+            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+        ) !!}
     </script>
 
     <script>

@@ -6,13 +6,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 
 use App\Models\Barangay;
 use App\Models\CollectionArea;
 use App\Models\WorkerAssignment;
 use App\Models\CollectionProblemReport;
-
+use App\Models\User;
 class UserController extends Controller
 {
     /*
@@ -42,7 +44,14 @@ class UserController extends Controller
             'zone' => $barangay->barangay_name ?? 'No Barangay selected',
             'account' => $authUser->email,
             'role' => 'Resident',
-            'avatar' => asset('assets/images/images.jpg'),
+            'phone' => $authUser->phone,
+            'avatar' => $authUser->avatar_path
+                ? asset('storage/' . $authUser->avatar_path)
+                : asset('assets/images/images.jpg'),
+            'notify_approaching' => $authUser->notify_approaching,
+            'notify_delays' => $authUser->notify_delays,
+            'newsletter' => $authUser->newsletter,
+            'language' => $authUser->language ?? 'en-US',
         ];
     }
 
@@ -108,6 +117,27 @@ class UserController extends Controller
 
     /*
     |--------------------------------------------------------------------------
+    | GET RESIDENT COLLECTION AREA
+    |--------------------------------------------------------------------------
+    */
+
+    private function getResidentCollectionArea(?Barangay $barangay): ?CollectionArea
+    {
+        if (!$barangay) {
+            return null;
+        }
+
+        return CollectionArea::whereRaw(
+            'LOWER(TRIM(zone_name)) = ?',
+            [mb_strtolower(trim($barangay->barangay_name))]
+        )
+            ->whereRaw('LOWER(TRIM(status)) = ?', ['active'])
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | OPTIONAL ASSIGNMENT FIELD
     |--------------------------------------------------------------------------
     */
@@ -130,6 +160,24 @@ class UserController extends Controller
         }
 
         return null;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | FREQUENCY DESCRIPTION
+    |--------------------------------------------------------------------------
+    */
+
+    private function getFrequencyDescription(?string $frequency): string
+    {
+        $normalizedFrequency = strtolower(trim($frequency ?? ''));
+
+        return match ($normalizedFrequency) {
+            'weekly' => 'Collection is scheduled once every week.',
+            'twice a week' => 'Collection is scheduled two times each week.',
+            'bi-weekly' => 'Collection is scheduled every two weeks.',
+            default => 'No collection frequency has been set.',
+        };
     }
 
     /*
@@ -201,11 +249,9 @@ class UserController extends Controller
                 ? $this->formatDate($assignment->collection_date)
                 : 'No schedule available',
 
-            'time' => $assignment->assignment_details
-                ?? 'Not available',
+            'time' => $assignment?->assignment_details ?? 'Not available',
 
-            'status' => $assignment->status
-                ?? 'No active assignment',
+            'status' => $assignment?->status ?? 'No active assignment',
         ];
 
         $activeAlert = null;
@@ -283,7 +329,6 @@ class UserController extends Controller
 
         return [
             'user' => $user,
-
             'currentCollection' => $currentCollection,
 
             'activeAlert' => $activeAlert ? [
@@ -293,7 +338,6 @@ class UserController extends Controller
             ] : null,
 
             'activities' => $activities,
-
             'notificationCount' => $notificationCount,
         ];
     }
@@ -310,6 +354,7 @@ class UserController extends Controller
 
         $barangay = $this->getResidentBarangay();
         $assignment = $this->getResidentAssignment($barangay);
+        $collectionArea = $this->getResidentCollectionArea($barangay);
         $areaNames = $this->getResidentAreaNames($barangay);
 
         $latestCollection = null;
@@ -324,39 +369,33 @@ class UserController extends Controller
                 ->first();
         }
 
-        $collectionDay = 'Not available';
+        $collectionDay = $collectionArea?->collection_day;
 
-        if ($assignment && $assignment->collection_date) {
+        if (!$collectionDay && $assignment?->collection_date) {
             try {
                 $collectionDay = Carbon::parse(
                     $assignment->collection_date
                 )->format('l');
             } catch (\Throwable $e) {
-                $collectionDay = 'Not available';
+                $collectionDay = null;
             }
         }
 
-        $collectionDetails = [
-            'area' => $barangay->barangay_name
-                ?? 'No Barangay selected',
-
-            'sector' => $assignment->area_route
-                ?? 'Not available',
-
-            'day' => $collectionDay,
-
-            'time' => $assignment->assignment_details
-                ?? 'Not available',
-
-            'frequency' => $this->getAssignmentField(
+        $frequency = $collectionArea?->frequency
+            ?? $this->getAssignmentField(
                 $assignment,
                 ['frequency', 'collection_frequency', 'schedule_frequency']
-            ) ?? 'Not available',
+            );
 
-            'frequency_desc' => $this->getAssignmentField(
-                $assignment,
-                ['frequency_description', 'schedule_description']
-            ) ?? 'Not available',
+        $frequencyDescription = $this->getFrequencyDescription($frequency);
+
+        $collectionDetails = [
+            'area' => $barangay->barangay_name ?? 'No Barangay selected',
+            'sector' => $assignment?->area_route ?? 'Not available',
+            'day' => $collectionDay ?: 'Not available',
+            'time' => $assignment?->assignment_details ?? 'Not available',
+            'frequency' => $frequency ?? 'Not available',
+            'frequency_desc' => $frequencyDescription,
 
             'latest_status' => $latestCollection->collection_status
                 ?? 'No collection record',
@@ -373,8 +412,7 @@ class UserController extends Controller
                 ['collection_type', 'waste_type']
             ) ?? 'Not available',
 
-            'crew' => $assignment->assigned_workers
-                ?? 'Not available',
+            'crew' => $assignment?->assigned_workers ?? 'Not available',
 
             'service_id' => $this->getAssignmentField(
                 $assignment,
@@ -447,9 +485,7 @@ class UserController extends Controller
             ],
 
             'description' => 'required|string|max:5000',
-
             'photo' => 'nullable|image|mimes:jpg,jpeg,png|max:5120',
-
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
             'location_accuracy' => 'required|numeric|min:0',
@@ -711,7 +747,7 @@ class UserController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | ACCOUNT SETTINGS
+    | ACCOUNT SETTINGS PAGE
     |--------------------------------------------------------------------------
     */
 
@@ -720,5 +756,58 @@ class UserController extends Controller
         $user = $this->getUserData();
 
         return view('user.accountsettings', compact('user'));
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE ACCOUNT SETTINGS
+    |--------------------------------------------------------------------------
+    */
+
+    public function updateAccountSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'phone' => ['nullable', 'string', 'max:30'],
+
+            'language' => [
+                'required',
+                Rule::in(['en-US', 'en-UK', 'fil-PH']),
+            ],
+
+            'avatar' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
+            ],
+        ]);
+
+        $user = User::findOrFail(Auth::id());   
+        $user->phone = $validated['phone'] ?? null;
+        $user->language = $validated['language'];
+
+        $user->notify_approaching = $request->boolean('notify_approaching');
+        $user->notify_delays = $request->boolean('notify_delays');
+        $user->newsletter = $request->boolean('newsletter');
+
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar_path) {
+                Storage::disk('public')->delete($user->avatar_path);
+            }
+
+            $user->avatar_path = $request->file('avatar')
+                ->store('user-avatars', 'public');
+        }
+
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Account Settings saved successfully!',
+
+            'avatar_url' => $user->avatar_path
+                ? asset('storage/' . $user->avatar_path)
+                : asset('assets/images/images.jpg'),
+        ]);
     }
 }

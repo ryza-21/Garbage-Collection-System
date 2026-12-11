@@ -6,44 +6,73 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Garbage Collection System - Collection Areas</title>
+    <title>Collection Areas | Garbage Collection System</title>
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
 
     <link rel="stylesheet" href="{{ asset('assets/css/all-admin.css') }}">
 </head>
 
 <body>
+    @php
+        $admin = auth()->user();
 
+        $adminName = $admin->name
+            ?? trim(($admin->first_name ?? '') . ' ' . ($admin->last_name ?? ''))
+            ?: 'Admin Panel';
+
+        $adminAvatar = $admin && $admin->avatar_path
+            ? asset('storage/' . $admin->avatar_path)
+            : asset('assets/images/images.jpg');
+             $admin = Auth::user();
+    $selectedArea = $areas->first();
+    @endphp
+
+   
+
+
+<!-- SIDEBAR OVERLAY -->
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
+<!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar">
 
-    <div>
+    <div class="sidebar-main">
+
+        <!-- LOGO -->
         <div class="sidebar-logo">
             <div class="sidebar-logo-icon">
                 <i class="fa-solid fa-trash-can"></i>
             </div>
 
-            <div class="sidebar-logo-text">Garbage Collection System</div>
-        </div>
-
-        <div class="profile-card">
-            <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                 alt="Admin Profile"
-                 class="profile-avatar">
-
-            <div class="profile-info">
-                <span class="profile-name">Admin Panel</span>
-                <span class="profile-role">System Administrator</span>
+            <div class="sidebar-logo-text">
+                Garbage Collection System
             </div>
         </div>
 
+        <!-- ADMIN PROFILE -->
+        <div class="profile-card">
+            <img
+                src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                alt="Admin Profile"
+                class="profile-avatar"
+            >
+
+            <div class="profile-info">
+                <span class="profile-name">
+                    {{ $admin->name ?? 'Admin Panel' }}
+                </span>
+            </div>
+        </div>
+
+        <!-- NAVIGATION -->
         <div class="nav-label">NAVIGATION</div>
 
         <ul class="nav-list">
@@ -129,142 +158,182 @@
             </li>
 
         </ul>
+
     </div>
 
-    <form method="POST"
-          action="{{ route('logout') }}"
-          style="margin: 0; padding: 0; width: 100%;">
+     <form method="POST" action="{{ route('logout') }}" style="margin: 0; padding: 0; width: 100%;">
+            @csrf
 
-        @csrf
+            <button type="submit"
+                    class="profile-card"
+                    style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px; transition: background 0.2s;"
+                    onmouseover="this.style.background='#1D8085'"
+                    onmouseout="this.style.background='#217B80'"
+                    title="Click to Logout">
 
-        <button type="submit"
-                class="profile-card"
-                style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px;">
+                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                    <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                         alt="Admin Profile"
+                         class="profile-avatar">
 
-            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                    <div class="profile-info" style="display: flex; flex-direction: column; text-align: left;">
+                        <span class="profile-name" style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">
+                            Admin Panel
+                        </span>
+                        <span class="profile-role" style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">
+                            System Administrator
+                        </span>
+                    </div>
+                </div>
 
-                <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                     alt="Admin Profile"
-                     class="profile-avatar">
+                <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </div>
+            </button>
+        </form>
 
-                <div class="profile-info" style="display: flex; flex-direction: column; text-align: left;">
+</aside>
 
-                    <span class="profile-name"
-                          style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">
-                        Admin Panel
+<!-- MAIN CONTENT -->
+<div class="main-wrapper">
+
+    <!-- HEADER -->
+    <header class="top-header">
+
+        <div class="top-header-left">
+
+            <button type="button"
+                    class="menu-toggle-btn"
+                    id="menuToggleBtn"
+                    aria-label="Open navigation menu">
+
+                <i class="fa-solid fa-bars"></i>
+
+            </button>
+
+            <h1 class="page-title-main">
+                ADMIN CONTROL CENTER
+            </h1>
+
+        </div>
+
+        <div class="top-header-right">
+
+            <!-- GLOBAL SEARCH -->
+            <div class="header-search">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                <input
+                    type="text"
+                    id="globalSearch"
+                    placeholder="Search reports, routes, personnel..."
+                    aria-label="Global search"
+                >
+
+            </div>
+
+            <!-- NOTIFICATIONS -->
+            <a href="{{ route('admin.notifications') }}"
+               class="header-notification"
+               aria-label="View notifications">
+
+                <i class="fa-regular fa-bell"></i>
+
+                <span class="header-notification-badge">
+                    {{ $stats['today_alerts'] ?? 0 }} New
+                </span>
+
+            </a>
+
+            <!-- ADMIN ACCOUNT -->
+            <a href="{{ route('admin.account-settings') }}"
+               class="header-user">
+
+                <img
+                    src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
+                    alt="Admin Profile"
+                >
+
+                <div class="header-user-info">
+
+                    <span class="header-user-name">
+                        {{ $admin->name ?? 'Admin System' }}
                     </span>
 
-                    <span class="profile-role"
-                          style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">
+                    <span class="header-user-role">
                         System Administrator
                     </span>
 
                 </div>
-            </div>
 
-            <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i>
-            </div>
+            </a>
 
-        </button>
-    </form>
+        </div>
 
-</aside>
+    </header>
 
-<div class="main-wrapper">
-
-          <header class="top-header">
-
-            <div class="top-header-left">
-
-                <button type="button"
-                        class="menu-toggle-btn"
-                        id="menuToggleBtn"
-                        aria-label="Open navigation menu">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
-
-                <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
-
-            </div>
-
-            <div class="top-header-right">
-
-                <div class="header-search">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-
-                    <input
-                        type="text"
-                        id="globalSearch"
-                        placeholder="Search reports, routes, personnel..."
-                        aria-label="Search collection routes"
-                    >
-                </div>
-
-                <a href="{{ route('admin.notifications') }}"
-                   class="header-notification">
-
-                    <i class="fa-regular fa-bell"></i>
-
-                    <span class="header-notification-badge">
-                        {{ $stats['today_alerts'] ?? 0 }} New
-                    </span>
-
-                </a>
-
-                <a href="{{ route('admin.account-settings') }}"
-                   class="header-user">
-
-                    <img
-                        src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                        alt="Admin System"
-                    >
-
-                    <div class="header-user-info">
-                        <span class="header-user-name">Admin System</span>
-                        <span class="header-user-role">ID: #ADM-009 • Root Level</span>
-                    </div>
-
-                </a>
-
-            </div>
-        </header>
-
+    <!-- PAGE CONTENT -->
     <main class="content-area">
 
         <!-- COLLECTION AREAS TABLE VIEW -->
+        <section id="mainTableView">
 
-        <div id="mainTableView">
+            <!-- PAGE HEADING -->
+            <div class="page-intro">
 
-            <h2 class="section-heading">Collection Areas</h2>
+                <h2 class="section-heading">
+                    Collection Areas
+                </h2>
 
+            </div>
+
+            <!-- SESSION MESSAGES -->
             @if(session('success'))
-                <div style="background: #D1FAE5; color: #047857; padding: 12px 16px; border-radius: 8px; margin-bottom: 15px;">
+                <div class="success-message" role="alert">
+                    <i class="fa-solid fa-circle-check"></i>
                     {{ session('success') }}
                 </div>
             @endif
 
+            @if(session('error'))
+                <div class="error-message" role="alert">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            <!-- FILTERS AND ACTIONS -->
             <div class="filters-bar">
 
                 <div class="filter-group">
 
-                    <span class="filter-label">Search Area</span>
+                    <label class="filter-label" for="searchInput">
+                        Search Barangay
+                    </label>
 
                     <div class="search-area-input">
-                        <i class="fa-solid fa-circle-notch"></i>
 
-                        <input type="text"
-                               id="searchInput"
-                               placeholder="Search zones, roads, routes...">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Search barangay or route..."
+                        >
+
                     </div>
 
                 </div>
 
                 <div class="filter-dropdowns">
 
+                    <!-- STATUS FILTER -->
                     <div class="filter-group">
 
-                        <span class="filter-label">Status</span>
+                        <label class="filter-label" for="statusSelect">
+                            Status
+                        </label>
 
                         <div class="select-wrapper">
 
@@ -280,19 +349,35 @@
 
                     </div>
 
+                    <!-- COLLECTION DAY FILTER -->
                     <div class="filter-group">
 
-                        <span class="filter-label">Day</span>
+                        <label class="filter-label" for="daySelect">
+                            Collection Day
+                        </label>
 
                         <div class="select-wrapper">
 
                             <select id="daySelect">
+
                                 <option value="All">All Days</option>
-                                <option value="Monday">Monday</option>
-                                <option value="Tuesday">Tuesday</option>
-                                <option value="Wednesday">Wednesday</option>
-                                <option value="Thursday">Thursday</option>
-                                <option value="Friday">Friday</option>
+
+                                @foreach([
+                                    'Monday',
+                                    'Tuesday',
+                                    'Wednesday',
+                                    'Thursday',
+                                    'Friday',
+                                    'Saturday',
+                                    'Sunday'
+                                ] as $day)
+
+                                    <option value="{{ $day }}">
+                                        {{ $day }}
+                                    </option>
+
+                                @endforeach
+
                             </select>
 
                             <i class="fa-solid fa-chevron-down"></i>
@@ -301,12 +386,13 @@
 
                     </div>
 
-                    <button class="btn-add-area"
-                            id="openAddModalBtn"
-                            type="button">
+                    <!-- ADD BARANGAY -->
+                    <button type="button"
+                            class="btn-add-area"
+                            id="openAddModalBtn">
 
                         <i class="fa-solid fa-plus"></i>
-                        <span>Add Area</span>
+                        Add Barangay
 
                     </button>
 
@@ -314,9 +400,8 @@
 
             </div>
 
-            <!-- DATABASE TABLE -->
-
-            <div class="table-card" style="margin-top: 20px;">
+            <!-- COLLECTION AREA TABLE -->
+            <div class="table-card">
 
                 <div class="table-responsive">
 
@@ -324,11 +409,11 @@
 
                         <thead>
                             <tr>
-                                <th>Area/Zone</th>
+                                <th>Barangay</th>
                                 <th>Route Description</th>
                                 <th>Collection Day</th>
                                 <th>Frequency</th>
-                                <th>Area Status</th>
+                                <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -337,69 +422,95 @@
 
                             @forelse($areas as $area)
 
-                                <tr>
+                                <tr class="area-row"
+                                    data-id="{{ $area->id }}"
+                                    data-barangay="{{ $area->zone_name }}"
+                                    data-route="{{ $area->route_description }}"
+                                    data-day="{{ $area->collection_day }}"
+                                    data-frequency="{{ $area->frequency }}"
+                                    data-status="{{ $area->status }}">
 
-                                    <td>{{ $area->zone_name }}</td>
-
-                                    <td>{{ $area->route_description }}</td>
-
-                                    <td>{{ $area->collection_day }}</td>
-
-                                    <td>{{ $area->frequency }}</td>
-
+                                    <!-- BARANGAY -->
                                     <td>
-
-                                        @if($area->status === 'Active')
-
-                                            <span style="display: inline-block; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; color: #047857; background: #D1FAE5;">
-                                                {{ $area->status }}
-                                            </span>
-
-                                        @else
-
-                                            <span style="display: inline-block; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; color: #B91C1C; background: #FEE2E2;">
-                                                {{ $area->status }}
-                                            </span>
-
-                                        @endif
-
+                                        <strong>
+                                            {{ $area->zone_name }}
+                                        </strong>
                                     </td>
 
-                                    <td style="white-space: nowrap;">
+                                    <!-- ROUTE -->
+                                    <td>
+                                        {{ filled($area->route_description)
+                                            ? $area->route_description
+                                            : 'Not specified' }}
+                                    </td>
 
-                                        <!-- EDIT BUTTON -->
+                                    <!-- COLLECTION DAY -->
+                                    <td>
+                                        {{ $area->collection_day ?: '—' }}
+                                    </td>
 
-                                        <button type="button"
-        class="btn-edit-area"
-        data-id="{{ $area->id }}"
-        data-zone="{{ $area->zone_name }}"
-        data-route="{{ $area->route_description }}"
-        data-day="{{ $area->collection_day }}"
-        data-frequency="{{ $area->frequency }}"
-        data-status="{{ $area->status }}"
-        style="border: none; cursor: pointer; padding: 7px 10px; border-radius: 6px; background: #FEF3C7; color: #B45309; font-weight: 600;">
-    <i class="fa-solid fa-pen-to-square"></i>
-    Edit
-</button>
-                                        <!-- DELETE FORM -->
+                                   <!-- FREQUENCY -->
+<td>
+    {{ $area->frequency === 'Twice a Week'
+        ? 'Twice a Week'
+        : ($area->frequency === 'Weekly'
+            ? 'Once a Week'
+            : ($area->frequency ?: '—')) }}
+</td>
+                                    <!-- STATUS -->
+                                    <td>
+                                        @if($area->status === 'Active')
+                                            <span class="status-active">
+                                                <i class="fa-solid fa-circle"></i>
+                                                Active
+                                            </span>
+                                        @else
+                                            <span class="status-inactive">
+                                                <i class="fa-solid fa-circle"></i>
+                                                Inactive
+                                            </span>
+                                        @endif
+                                    </td>
 
-                                        <form method="POST"
-                                              action="{{ route('admin.collection-areas.delete', $area->id) }}"
-                                              style="display: inline;"
-                                              onsubmit="return confirm('Are you sure you want to delete this collection area?');">
+                                    <!-- ACTIONS -->
+                                    <td>
 
-                                            @csrf
-                                            @method('DELETE')
+                                        <div class="table-action-group">
 
-                                            <button type="submit"
-                                                    style="border: none; cursor: pointer; padding: 7px 10px; border-radius: 6px; background: #FEE2E2; color: #B91C1C;">
+                                            <button type="button"
+                                                    class="btn-edit-area"
+                                                    title="Edit collection area"
+                                                    data-id="{{ $area->id }}"
+                                                    data-zone="{{ $area->zone_name }}"
+                                                    data-route="{{ $area->route_description }}"
+                                                    data-day="{{ $area->collection_day }}"
+                                                    data-frequency="{{ $area->frequency }}"
+                                                    data-status="{{ $area->status }}">
 
-                                                <i class="fa-solid fa-trash"></i>
-                                                Delete
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                                Edit
 
                                             </button>
 
-                                        </form>
+                                            <form method="POST"
+                                                  action="{{ route('admin.collection-areas.delete', $area->id) }}"
+                                                  class="delete-area-form">
+
+                                                @csrf
+                                                @method('DELETE')
+
+                                                <button type="submit"
+                                                        class="btn-delete-area"
+                                                        title="Delete collection area">
+
+                                                    <i class="fa-solid fa-trash"></i>
+                                                    Delete
+
+                                                </button>
+
+                                            </form>
+
+                                        </div>
 
                                     </td>
 
@@ -408,8 +519,9 @@
                             @empty
 
                                 <tr>
-                                    <td colspan="6" style="text-align: center; padding: 25px;">
-                                        No collection areas registered yet.
+                                    <td colspan="6" class="empty-table-message">
+                                        <i class="fa-regular fa-folder-open"></i>
+                                        <p>No barangay collection areas registered yet.</p>
                                     </td>
                                 </tr>
 
@@ -423,67 +535,81 @@
 
             </div>
 
-            <!-- SELECTED AREA OVERVIEW -->
+            <!-- PAGINATION INFORMATION -->
+            <div class="pagination-container">
 
-            <div class="overview-card" id="overviewCard" style="margin-top: 20px;">
+                <span id="paginationInfo">
+                    Showing {{ $areas->count() }} collection area(s)
+                </span>
 
-                @php
-                    $selectedArea = $areas->first();
-                @endphp
+            </div>
+
+            <!-- SELECTED BARANGAY OVERVIEW -->
+            <div class="overview-card" id="overviewCard">
 
                 <div class="overview-card-header">
 
-                    <div class="overview-card-title" id="overviewTitle">
-
-                        @if($selectedArea)
-                            Selected Area Overview: {{ $selectedArea->zone_name }}
-                        @else
-                            Selected Area Overview
-                        @endif
-
-                    </div>
+                    <h3 class="overview-card-title" id="overviewTitle">
+                        Selected Barangay Overview
+                    </h3>
 
                 </div>
 
                 <div class="overview-grid">
 
                     <div>
-                        <div class="overview-field-label">Area/Zone</div>
+                        <div class="overview-field-label">
+                            Barangay
+                        </div>
 
                         <div class="overview-field-value" id="overviewZone">
-                            {{ $selectedArea->zone_name ?? 'No area available' }}
+                            {{ $selectedArea?->zone_name ?? 'No barangay available' }}
                         </div>
                     </div>
 
                     <div>
-                        <div class="overview-field-label">Collection Day</div>
+                        <div class="overview-field-label">
+                            Collection Day
+                        </div>
 
                         <div class="overview-field-value" id="overviewDay">
-                            {{ $selectedArea->collection_day ?? '—' }}
+                            {{ $selectedArea?->collection_day ?? '—' }}
                         </div>
                     </div>
 
                     <div>
-                        <div class="overview-field-label">Collection Frequency</div>
+                        <div class="overview-field-label">
+                            Collection Frequency
+                        </div>
 
                         <div class="overview-field-value" id="overviewFreq">
-                            {{ $selectedArea->frequency ?? '—' }}
+                           {{ $selectedArea?->frequency === 'Twice a Week'
+    ? 'Twice a Week'
+    : ($selectedArea?->frequency === 'Weekly'
+        ? 'Once a Week'
+        : ($selectedArea?->frequency ?? '—')) }}
                         </div>
                     </div>
 
                     <div>
-                        <div class="overview-field-label">Area Status</div>
+                        <div class="overview-field-label">
+                            Status
+                        </div>
 
                         <div class="overview-field-value" id="overviewStatus">
-                            {{ $selectedArea->status ?? '—' }}
+                            {{ $selectedArea?->status ?? '—' }}
                         </div>
                     </div>
 
                     <div class="overview-route-desc">
-                        <div class="overview-field-label">Route Description</div>
+                        <div class="overview-field-label">
+                            Route Description
+                        </div>
 
                         <div class="overview-field-value" id="overviewRoute">
-                            {{ $selectedArea->route_description ?? '—' }}
+                            {{ filled($selectedArea?->route_description)
+                                ? $selectedArea->route_description
+                                : 'Not specified' }}
                         </div>
                     </div>
 
@@ -491,72 +617,60 @@
 
             </div>
 
-            <!-- PAGINATION INFORMATION -->
-
-            <div class="pagination-container" style="margin-top: 20px;">
-
-                <span id="paginationInfo">
-                    Showing {{ $areas->count() }} registered collection area(s)
-                </span>
-
-            </div>
-
-        </div>
+        </section>
 
         <!-- ADD / EDIT FORM VIEW -->
+        <section id="formEditView" hidden>
 
-        <div id="formEditView" style="display: none;">
-
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+            <!-- FORM PAGE HEADING -->
+            <div class="form-page-heading">
 
                 <button type="button"
-                        onclick="backToTableView()"
-                        style="background: #10B981; border: none; border-radius: 50%; width: 36px; height: 36px; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px;">
+                        class="back-button"
+                        id="backToTableBtn"
+                        aria-label="Back to collection areas">
 
                     <i class="fa-solid fa-arrow-left"></i>
 
                 </button>
 
-                <h2 class="section-heading" style="margin: 0;">
-                    Collection Areas
-                </h2>
+                <div>
+                    <h2 class="section-heading">
+                        Collection Areas
+                    </h2>
+                </div>
 
             </div>
 
-            <div class="content-card" style="padding: 28px;">
+            <!-- FORM CARD -->
+            <div class="content-card">
 
-                <div style="margin-bottom: 20px;">
+                <div class="form-heading">
 
-                    <h3 style="font-size: 18px; font-weight: 800; color: var(--primary); margin-bottom: 4px;"
-                        id="formTitleHeading">
-
-                        Add Collection Area
-
+                    <h3 id="formTitleHeading">
+                        Add Barangay Collection Area
                     </h3>
 
-                    <p style="font-size: 13px; color: var(--text-muted);"
-                       id="formSubHeading">
-
-                        Enter the collection area details below.
-
+                    <p id="formSubHeading">
+                        Register a collection schedule for an official barangay.
                     </p>
 
                 </div>
 
                 <!-- VALIDATION ERRORS -->
-
                 @if($errors->any())
 
-                    <div style="background: #FEE2E2; color: #B91C1C; padding: 12px 16px; border-radius: 8px; margin-bottom: 15px;">
+                    <div class="error-message" role="alert">
 
-                        <strong>Please check the following:</strong>
+                        <strong>
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            Please correct the following:
+                        </strong>
 
-                        <ul style="margin: 8px 0 0 20px;">
-
+                        <ul>
                             @foreach($errors->all() as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
-
                         </ul>
 
                     </div>
@@ -564,171 +678,191 @@
                 @endif
 
                 <!-- COLLECTION AREA FORM -->
-
                 <form id="collectionAreaForm"
                       method="POST"
                       action="{{ route('admin.collection-areas.store') }}"
                       data-store-url="{{ route('admin.collection-areas.store') }}"
-                      data-update-url="{{ route('admin.collection-areas.update', ['area' => '__AREA__']) }}"
-                      style="display: flex; flex-direction: column; gap: 20px;">
+                      data-update-url="{{ route('admin.collection-areas.update', ['area' => '__AREA__']) }}">
 
                     @csrf
-
-                    <!-- FORM METHOD -->
 
                     <input type="hidden"
                            name="_method"
                            id="formMethod"
-                           value="{{ old('_method', 'POST') }}">
-
-                    <!-- AREA ID FOR EDITING -->
+                           value="POST">
 
                     <input type="hidden"
                            name="area_id"
                            id="formAreaId"
                            value="{{ old('area_id', '') }}">
 
-                    <!-- AREA / ZONE NAME -->
+                    <div class="form-grid">
 
-                    <div class="form-group">
+                        <!-- BARANGAY -->
+                        <div class="form-group">
 
-                        <label for="formZoneInput">
-                            Area/Zone Name
-                        </label>
+                            <label for="formZoneInput">
+                                Barangay
+                            </label>
 
-                        <input type="text"
-                               name="zone_name"
-                               id="formZoneInput"
-                               value="{{ old('zone_name') }}"
-                               placeholder="e.g. Zone 5"
-                               maxlength="191"
-                               required
-                               style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; outline: none;">
+                            <select name="zone_name"
+                                    id="formZoneInput"
+                                    required>
+
+                                <option value="">
+                                    Select Barangay
+                                </option>
+
+                                @foreach($barangays as $barangay)
+
+                                    <option value="{{ $barangay->barangay_name }}"
+                                        {{ old('zone_name') == $barangay->barangay_name ? 'selected' : '' }}>
+
+                                        {{ $barangay->barangay_name }}
+
+                                    </option>
+
+                                @endforeach
+
+                            </select>
+
+                            <small>
+                                Select the official barangay covered by this collection schedule.
+                            </small>
+
+                        </div>
+
+                        <!-- ROUTE DESCRIPTION -->
+                        <div class="form-group">
+
+                            <label for="formRouteInput">
+                                Route Description
+                            </label>
+
+                            <input type="text"
+                                   name="route_description"
+                                   id="formRouteInput"
+                                   value="{{ old('route_description') }}"
+                                   placeholder="Example: Main Road, Riverside Road"
+                                   maxlength="191">
+
+                            <small>
+                                Optional. Specify a road or route when necessary.
+                            </small>
+
+                        </div>
+
+                        <!-- COLLECTION DAY -->
+                        <div class="form-group">
+
+                            <label for="formDaySelect">
+                                Collection Day
+                            </label>
+
+                            <select name="collection_day"
+                                    id="formDaySelect"
+                                    required>
+
+                                <option value="">
+                                    Select Collection Day
+                                </option>
+
+                                @foreach([
+                                    'Monday',
+                                    'Tuesday',
+                                    'Wednesday',
+                                    'Thursday',
+                                    'Friday',
+                                    'Saturday',
+                                    'Sunday'
+                                ] as $day)
+
+                                    <option value="{{ $day }}"
+                                        {{ old('collection_day', 'Monday') === $day ? 'selected' : '' }}>
+
+                                        {{ $day }}
+
+                                    </option>
+
+                                @endforeach
+
+                            </select>
+
+                        </div>
+
+                       
+<!-- FREQUENCY -->
+<div class="form-group">
+
+    <label for="formFreqSelect">
+        Collection Frequency
+    </label>
+
+    <select name="frequency"
+            id="formFreqSelect"
+            required>
+
+        <option value="">
+            Select Collection Frequency
+        </option>
+
+        <option value="Weekly"
+            {{ old('frequency', 'Weekly') === 'Weekly' ? 'selected' : '' }}>
+            Weekly (Once a Week)
+        </option>
+
+        <option value="Twice a Week"
+            {{ old('frequency') === 'Twice a Week' ? 'selected' : '' }}>
+            Twice a Week
+        </option>
+
+    </select>
+
+</div>
+
+
+                        <!-- STATUS -->
+                        <div class="form-group">
+
+                            <label for="formStatusSelect">
+                                Collection Area Status
+                            </label>
+
+                            <select name="status"
+                                    id="formStatusSelect"
+                                    required>
+
+                                <option value="Active"
+                                    {{ old('status', 'Active') === 'Active' ? 'selected' : '' }}>
+                                    Active
+                                </option>
+
+                                <option value="Inactive"
+                                    {{ old('status') === 'Inactive' ? 'selected' : '' }}>
+                                    Inactive
+                                </option>
+
+                            </select>
+
+                        </div>
 
                     </div>
 
-                    <!-- ROUTE DESCRIPTION -->
-
-                    <div class="form-group">
-
-                        <label for="formRouteInput">
-                            Route Description
-                        </label>
-
-                        <input type="text"
-                               name="route_description"
-                               id="formRouteInput"
-                               value="{{ old('route_description') }}"
-                               placeholder="e.g. Main Road -> Riverside -> Block A"
-                               maxlength="191"
-                               required
-                               style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; outline: none;">
-
-                    </div>
-
-                    <!-- COLLECTION DAY -->
-
-                    <div class="form-group">
-
-                        <label for="formDaySelect">
-                            Collection Day
-                        </label>
-
-                        <select name="collection_day"
-                                id="formDaySelect"
-                                required
-                                style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; outline: none; background: #FFFFFF;">
-
-                            <option value="Monday" {{ old('collection_day') == 'Monday' ? 'selected' : '' }}>
-                                Monday
-                            </option>
-
-                            <option value="Tuesday" {{ old('collection_day') == 'Tuesday' ? 'selected' : '' }}>
-                                Tuesday
-                            </option>
-
-                            <option value="Wednesday" {{ old('collection_day') == 'Wednesday' ? 'selected' : '' }}>
-                                Wednesday
-                            </option>
-
-                            <option value="Thursday" {{ old('collection_day') == 'Thursday' ? 'selected' : '' }}>
-                                Thursday
-                            </option>
-
-                            <option value="Friday" {{ old('collection_day') == 'Friday' ? 'selected' : '' }}>
-                                Friday
-                            </option>
-
-                        </select>
-
-                    </div>
-
-                    <!-- COLLECTION FREQUENCY -->
-
-                    <div class="form-group">
-
-                        <label for="formFreqSelect">
-                            Collection Frequency
-                        </label>
-
-                        <select name="frequency"
-                                id="formFreqSelect"
-                                required
-                                style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; outline: none; background: #FFFFFF;">
-
-                            <option value="Weekly" {{ old('frequency') == 'Weekly' ? 'selected' : '' }}>
-                                Weekly
-                            </option>
-
-                            <option value="Bi-Weekly" {{ old('frequency') == 'Bi-Weekly' ? 'selected' : '' }}>
-                                Bi-Weekly
-                            </option>
-
-                        </select>
-
-                    </div>
-
-                    <!-- AREA STATUS -->
-
-                    <div class="form-group">
-
-                        <label for="formStatusSelect">
-                            Area Status
-                        </label>
-
-                        <select name="status"
-                                id="formStatusSelect"
-                                required
-                                style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; outline: none; background: #FFFFFF;">
-
-                            <option value="Active" {{ old('status', 'Active') == 'Active' ? 'selected' : '' }}>
-                                Active
-                            </option>
-
-                            <option value="Inactive" {{ old('status') == 'Inactive' ? 'selected' : '' }}>
-                                Inactive
-                            </option>
-
-                        </select>
-
-                    </div>
-
-                    <!-- FORM BUTTONS -->
-
-                    <div style="display: flex; gap: 12px; margin-top: 10px;">
+                    <!-- FORM ACTIONS -->
+                    <div class="form-actions">
 
                         <button type="submit"
                                 class="btn-submit"
-                                style="background-color: var(--primary); color: #FFFFFF; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 700; cursor: pointer;">
+                                id="saveAreaBtn">
 
-                            Save Area
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            Save Collection Area
 
                         </button>
 
                         <button type="button"
                                 class="btn-cancel"
-                                onclick="backToTableView()"
-                                style="background-color: #E2E8F0; color: var(--text-dark); border: none; padding: 10px 24px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                                id="cancelFormBtn">
 
                             Cancel
 
@@ -740,13 +874,14 @@
 
             </div>
 
-        </div>
+        </section>
 
     </main>
 
 </div>
 
-<script src="{{ asset('assets/js/admin/collection-areas.js') }}"></script>
+<!-- EXTERNAL JAVASCRIPT -->
+<script src="{{ asset('assets/js/admin/collection-areas.js') }}" defer></script>
 
 </body>
 </html>

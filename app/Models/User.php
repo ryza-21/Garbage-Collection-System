@@ -20,6 +20,12 @@ class User extends Authenticatable
         'role',
         'collection_area_id',
         'barangay_id',
+        'phone',
+        'avatar_path',
+        'notify_approaching',
+        'notify_delays',
+        'newsletter',
+        'language',
     ];
 
     protected $hidden = [
@@ -32,6 +38,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notify_approaching' => 'boolean',
+            'notify_delays' => 'boolean',
+            'newsletter' => 'boolean',
         ];
     }
 

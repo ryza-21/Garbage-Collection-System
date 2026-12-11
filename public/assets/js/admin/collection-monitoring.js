@@ -203,8 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ? outcome
             : 'Not Started';
 
-        modalTitle.textContent = `Activity ${activityId}`;
-
+    modalTitle.textContent = 'Collection Activity Details';
         modalDetailsContent.innerHTML = `
 
             <div class="monitoring-details">
