@@ -111,7 +111,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (Auth::attempt($credentials)) {
+        if (auth::attempt($credentials)) {
             $request->session()->regenerate();
 
             $user = Auth::user();

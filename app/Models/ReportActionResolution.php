@@ -5,13 +5,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class ReportActionResolution extends Model
 {
-   protected $fillable = [
+  protected $fillable = [
     'report_id',
     'problem',
     'zone',
     'report_date',
     'action_taken',
     'action_details',
+    'after_photo',
     'action_date',
     'final_status',
     'resolution_details',

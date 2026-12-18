@@ -5887,3 +5887,127 @@ body:has(.assignments-table) .btn-icon.delete {
 .action-form-grid .form-group.full-width {
     grid-column: 1 / -1 !important;
 }
+/* VIEW DETAILS MODAL */
+#detailsViewSection {
+    position: fixed !important;
+    inset: 0;
+    z-index: 10000;
+    display: none !important;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(3px);
+}
+
+#detailsViewSection.active {
+    display: flex !important;
+}
+
+.details-modal-card {
+    width: min(100%, 750px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .22);
+}
+
+.details-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 22px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.details-modal-header h2 {
+    margin: 0;
+    color: #172b3a;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.details-modal-body {
+    padding: 22px;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.details-item {
+    min-width: 0;
+}
+
+.details-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.details-item label {
+    display: block;
+    margin-bottom: 6px;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.details-item p {
+    margin: 0;
+    padding: 10px 12px;
+    min-height: 38px;
+    overflow-wrap: anywhere;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    color: #253746;
+    font-size: 12px;
+}
+
+.details-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 14px 22px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.details-modal-footer button {
+    padding: 9px 20px;
+    border: none;
+    border-radius: 7px;
+    background: #217b80;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.view-details-btn {
+    padding: 8px 12px;
+    border: 1px solid #217b80;
+    border-radius: 7px;
+    background: #e8f4f3;
+    color: #217b80;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.view-details-btn:hover {
+    background: #217b80;
+    color: white;
+}
+
+@media (max-width: 600px) {
+    .details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .details-item.full-width {
+        grid-column: auto;
+    }
+}

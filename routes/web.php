@@ -90,12 +90,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/problem-reports', [AdminController::class, 'problemReports'])
                 ->name('problem-reports');
 
-            // Action Resolution
-            Route::get('/action-resolution', [AdminController::class, 'actionResolution'])
-                ->name('action-resolution');
+             Route::get('/action-resolution', [AdminController::class, 'actionResolution'])
+        ->name('action-resolution');
 
-            Route::post('/action-resolution', [AdminController::class, 'storeActionResolution'])
-                ->name('action-resolution.store');
+    Route::post('/action-resolution', [AdminController::class, 'storeActionResolution'])
+        ->name('action-resolution.store');
+
+    Route::put('/action-resolution/{resolution}', [AdminController::class, 'updateActionResolution'])
+        ->name('action-resolution.update'); 
 
             // Service History
             Route::get('/service-history', [AdminController::class, 'serviceHistory'])

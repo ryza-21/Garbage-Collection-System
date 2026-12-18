@@ -18,6 +18,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+    <!-- PDF LIBRARIES -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+
     <style>
         * {
             box-sizing: border-box;
@@ -67,6 +71,14 @@
             margin: 0;
         }
 
+        .history-heading-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
         .analytics-period {
             display: flex;
             align-items: center;
@@ -74,6 +86,35 @@
             color: #64748B;
             font-size: 12px;
             font-weight: 600;
+        }
+
+        /* EXPORT PDF BUTTON */
+        .btn-export-pdf {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            background: #217B80;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 8px;
+            padding: 11px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .2s, transform .2s;
+            white-space: nowrap;
+        }
+
+        .btn-export-pdf:hover {
+            background: #185F63;
+            transform: translateY(-1px);
+        }
+
+        .btn-export-pdf:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+            transform: none;
         }
 
         /* SUMMARY CARDS */
@@ -117,35 +158,12 @@
             flex-shrink: 0;
         }
 
-        .stat-icon.teal {
-            background: #E2F3F0;
-            color: #16806F;
-        }
-
-        .stat-icon.green {
-            background: #E6F6EC;
-            color: #23945A;
-        }
-
-        .stat-icon.orange {
-            background: #FFF1DE;
-            color: #D97706;
-        }
-
-        .stat-icon.blue {
-            background: #E7F0FF;
-            color: #3675C8;
-        }
-
-        .stat-icon.red {
-            background: #FDEAEA;
-            color: #D9534F;
-        }
-
-        .stat-icon.purple {
-            background: #F1EAFE;
-            color: #8055C7;
-        }
+        .stat-icon.teal { background: #E2F3F0; color: #16806F; }
+        .stat-icon.green { background: #E6F6EC; color: #23945A; }
+        .stat-icon.orange { background: #FFF1DE; color: #D97706; }
+        .stat-icon.blue { background: #E7F0FF; color: #3675C8; }
+        .stat-icon.red { background: #FDEAEA; color: #D9534F; }
+        .stat-icon.purple { background: #F1EAFE; color: #8055C7; }
 
         .stat-label {
             font-size: 12px;
@@ -193,7 +211,7 @@
             margin-bottom: 25px;
         }
 
-        /* TWO-CHART LAYOUT */
+        /* CHARTS */
         .chart-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -331,7 +349,7 @@
             padding: 0 9px;
         }
 
-        /* SERVICE HISTORY TABLE */
+        /* TABLE */
         .table-card {
             background: #FFFFFF;
             border-radius: 13px;
@@ -408,30 +426,11 @@
             white-space: nowrap;
         }
 
-        .badge-activity {
-            background: #E4F5EB;
-            color: #278251;
-        }
-
-        .badge-worker {
-            background: #E7F0FF;
-            color: #2B70B7;
-        }
-
-        .badge-alert {
-            background: #FFF1DE;
-            color: #B96A08;
-        }
-
-        .badge-problem {
-            background: #FDEAEA;
-            color: #C74747;
-        }
-
-        .badge-action {
-            background: #EEF0F2;
-            color: #64748B;
-        }
+        .badge-activity { background: #E4F5EB; color: #278251; }
+        .badge-worker { background: #E7F0FF; color: #2B70B7; }
+        .badge-alert { background: #FFF1DE; color: #B96A08; }
+        .badge-problem { background: #FDEAEA; color: #C74747; }
+        .badge-action { background: #EEF0F2; color: #64748B; }
 
         .btn-view-details {
             border: none;
@@ -595,6 +594,17 @@
             }
         }
 
+        @media (max-width: 600px) {
+            .history-heading-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .btn-export-pdf {
+                flex: 1;
+            }
+        }
+
         @media (max-width: 480px) {
             .stats-grid {
                 grid-template-columns: 1fr 1fr;
@@ -626,13 +636,15 @@
             }
         }
 
+        /* MOBILE SIDEBAR: matches the actual .sidebar class */
         @media (max-width: 1024px) {
-            .sidebar-mobile {
+            .sidebar {
                 transform: translateX(-100%);
                 transition: transform .3s ease-in-out;
+                z-index: 1001;
             }
 
-            .sidebar-mobile.open {
+            .sidebar.open {
                 transform: translateX(0);
             }
         }
@@ -640,17 +652,19 @@
 </head>
 
 <body>
- @php
-        $admin = auth()->user();
 
-        $adminName = $admin->name
-            ?? trim(($admin->first_name ?? '') . ' ' . ($admin->last_name ?? ''))
-            ?: 'Admin Panel';
+@php
+    $admin = auth()->user();
 
-        $adminAvatar = $admin && $admin->avatar_path
-            ? asset('storage/' . $admin->avatar_path)
-            : asset('assets/images/images.jpg');
-    @endphp
+    $adminName = $admin->name
+        ?? trim(($admin->first_name ?? '') . ' ' . ($admin->last_name ?? ''))
+        ?: 'Admin Panel';
+
+    $adminAvatar = $admin && $admin->avatar_path
+        ? asset('storage/' . $admin->avatar_path)
+        : asset('assets/images/images.jpg');
+@endphp
+
 <!-- SIDEBAR OVERLAY -->
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -659,7 +673,6 @@
 
     <div class="sidebar-main">
 
-        <!-- LOGO -->
         <div class="sidebar-logo">
             <div class="sidebar-logo-icon">
                 <i class="fa-solid fa-trash-can"></i>
@@ -670,22 +683,14 @@
             </div>
         </div>
 
-        <!-- ADMIN PROFILE -->
         <div class="profile-card">
-            <img
-                src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                alt="Admin Profile"
-                class="profile-avatar"
-            >
+            <img src="{{ $adminAvatar }}" alt="Admin Profile" class="profile-avatar">
 
             <div class="profile-info">
-                <span class="profile-name">
-                    {{ $admin->name ?? 'Admin Panel' }}
-                </span>
+                <span class="profile-name">{{ $adminName }}</span>
             </div>
         </div>
 
-        <!-- NAVIGATION -->
         <div class="nav-label">NAVIGATION</div>
 
         <ul class="nav-list">
@@ -771,39 +776,35 @@
             </li>
 
         </ul>
-
     </div>
 
-     <form method="POST" action="{{ route('logout') }}" style="margin: 0; padding: 0; width: 100%;">
-            @csrf
+    <form method="POST" action="{{ route('logout') }}" style="margin:0;padding:0;width:100%;">
+        @csrf
 
-            <button type="submit"
-                    class="profile-card"
-                    style="margin-bottom: 0; width: 100%; border: none; background: #217B80; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 12px 14px; border-radius: 12px; transition: background 0.2s;"
-                    onmouseover="this.style.background='#1D8085'"
-                    onmouseout="this.style.background='#217B80'"
-                    title="Click to Logout">
+        <button type="submit"
+                class="profile-card"
+                style="margin-bottom:0;width:100%;border:none;background:#217B80;cursor:pointer;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:12px 14px;border-radius:12px;"
+                title="Click to Logout">
 
-                <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
-                    <img src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                         alt="Admin Profile"
-                         class="profile-avatar">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                <img src="{{ $adminAvatar }}" alt="Admin Profile" class="profile-avatar">
 
-                    <div class="profile-info" style="display: flex; flex-direction: column; text-align: left;">
-                        <span class="profile-name" style="color: #FFFFFF; font-size: 13.5px; font-weight: 700;">
-                            Admin Panel
-                        </span>
-                        <span class="profile-role" style="color: rgba(255, 255, 255, 0.75); font-size: 11px;">
-                            System Administrator
-                        </span>
-                    </div>
+                <div class="profile-info" style="display:flex;flex-direction:column;text-align:left;">
+                    <span class="profile-name" style="color:#FFFFFF;font-size:13.5px;font-weight:700;">
+                        {{ $adminName }}
+                    </span>
+
+                    <span class="profile-role" style="color:rgba(255,255,255,.75);font-size:11px;">
+                        System Administrator
+                    </span>
                 </div>
+            </div>
 
-                <div style="color: #FFFFFF; font-size: 15px; padding-right: 4px;">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                </div>
-            </button>
-        </form>
+            <div style="color:#FFFFFF;font-size:15px;padding-right:4px;">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </div>
+        </button>
+    </form>
 
 </aside>
 
@@ -814,7 +815,6 @@
     <header class="top-header">
 
         <div class="top-header-left">
-
             <button type="button"
                     class="menu-toggle-btn"
                     id="menuToggleBtn"
@@ -823,7 +823,6 @@
             </button>
 
             <h1 class="page-title-main">ADMIN CONTROL CENTER</h1>
-
         </div>
 
         <div class="top-header-right">
@@ -831,48 +830,36 @@
             <div class="header-search">
                 <i class="fa-solid fa-magnifying-glass"></i>
 
-                <input
-                    type="text"
-                    id="globalSearch"
-                    placeholder="Search reports, routes, personnel..."
-                    aria-label="Search service history"
-                >
+                <input type="text"
+                       id="globalSearch"
+                       placeholder="Search reports, routes, personnel..."
+                       aria-label="Search service history">
             </div>
 
-            <a href="{{ route('admin.notifications') }}"
-               class="header-notification">
-
+            <a href="{{ route('admin.notifications') }}" class="header-notification">
                 <i class="fa-regular fa-bell"></i>
 
                 <span class="header-notification-badge">
                     {{ $stats['today_alerts'] ?? 0 }} New
                 </span>
-
             </a>
 
-            <a href="{{ route('admin.account-settings') }}"
-               class="header-user">
-
-                <img
-                    src="https://d2zp5xs5cp8zlg.cloudfront.net/image-79322-800.jpg"
-                    alt="Admin System"
-                >
+            <a href="{{ route('admin.account-settings') }}" class="header-user">
+                <img src="{{ $adminAvatar }}" alt="Admin System">
 
                 <div class="header-user-info">
-                    <span class="header-user-name">Admin System</span>
-                    <span class="header-user-role">ID: #ADM-009 • Root Level</span>
+                    <span class="header-user-name">{{ $adminName }}</span>
+                    <span class="header-user-role">System Administrator</span>
                 </div>
-
             </a>
 
         </div>
-
     </header>
 
     <!-- PAGE CONTENT -->
     <main class="content-area">
 
-        <!-- PAGE HEADING -->
+        <!-- PAGE HEADING + EXPORT PDF -->
         <div class="history-heading">
 
             <div>
@@ -883,283 +870,221 @@
                 </p>
             </div>
 
-            <div class="analytics-period">
-                <i class="fa-regular fa-calendar"></i>
-                <span id="selectedPeriodLabel">All available records</span>
-            </div>
+            <div class="history-heading-actions">
 
-        </div>
+                <div class="analytics-period">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span id="selectedPeriodLabel">All available records</span>
+                </div>
 
-<!-- SEARCH & FILTERS -->
-<section class="filter-section">
+                <button type="button"
+                        class="btn-export-pdf"
+                        id="exportPdfBtn">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Export PDF</span>
+                </button>
 
-    <div class="section-heading">
-        <div>
-            <h3>Search & Filters</h3>
-            <p>Find service history records using keywords and filters.</p>
-        </div>
-    </div>
-
-    <div class="filter-grid">
-
-        <!-- SEARCH -->
-        <div class="filter-group">
-            <label class="filter-label" for="searchInput">
-                Search Records
-            </label>
-
-            <div class="filter-input-wrapper">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input
-                    type="text"
-                    id="searchInput"
-                    placeholder="Search ID, description, worker..."
-                >
             </div>
         </div>
 
-        <!-- DATE RANGE -->
-        <div class="filter-group">
-            <label class="filter-label" for="dateRangeFilter">
-                Date Range
-            </label>
+        <!-- SEARCH & FILTERS -->
+        <section class="filter-section">
 
-            <div class="filter-select-wrapper">
-                <select id="dateRangeFilter">
-                    <option value="all">All Dates</option>
-                    <option value="today">Today</option>
-                    <option value="week">This Week</option>
-                    <option value="month">This Month</option>
-                    <option value="year">This Year</option>
-                    <option value="custom">Custom Date Range</option>
-                </select>
+            <div class="section-heading">
+                <div>
+                    <h3>Search & Filters</h3>
+                    <p>Find service history records using keywords and filters.</p>
+                </div>
             </div>
-        </div>
 
-        <!-- RECORD TYPE -->
-        <div class="filter-group">
-            <label class="filter-label" for="recordTypeFilter">
-                Record Type
-            </label>
+            <div class="filter-grid">
 
-            <div class="filter-select-wrapper">
-                <select id="recordTypeFilter">
-                    <option value="all">All Record Types</option>
-                    <option value="Collection Activity">Collection Activity</option>
-                    <option value="Worker Assignment">Worker Assignment</option>
-                    <option value="Alert Sent">Alert Sent</option>
-                    <option value="Problem Report">Problem Report</option>
-                    <option value="Action Taken">Action Taken</option>
-                </select>
+                <div class="filter-group">
+                    <label class="filter-label" for="searchInput">Search Records</label>
+
+                    <div class="filter-input-wrapper">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+
+                        <input type="text"
+                               id="searchInput"
+                               placeholder="Search ID, description, worker...">
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label" for="dateRangeFilter">Date Range</label>
+
+                    <div class="filter-select-wrapper">
+                        <select id="dateRangeFilter">
+                            <option value="all">All Dates</option>
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                            <option value="year">This Year</option>
+                            <option value="custom">Custom Date Range</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label" for="recordTypeFilter">Record Type</label>
+
+                    <div class="filter-select-wrapper">
+                        <select id="recordTypeFilter">
+                            <option value="all">All Record Types</option>
+                            <option value="Collection Activity">Collection Activity</option>
+                            <option value="Worker Assignment">Worker Assignment</option>
+                            <option value="Alert Sent">Alert Sent</option>
+                            <option value="Problem Report">Problem Report</option>
+                            <option value="Action Taken">Action Taken</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label" for="areaFilter">Collection Area</label>
+
+                    <div class="filter-select-wrapper">
+                        <select id="areaFilter">
+                            <option value="all">All Collection Areas</option>
+
+                            @foreach($areaOptions ?? [] as $area)
+                                <option value="{{ $area }}">{{ $area }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
             </div>
-        </div>
 
-        <!-- AREA -->
-        <div class="filter-group">
-            <label class="filter-label" for="areaFilter">
-                Collection Area
-            </label>
+            <div class="custom-date-row" id="customDateRow">
 
-            <div class="filter-select-wrapper">
-                <select id="areaFilter">
-                    <option value="all">All Collection Areas</option>
+                <div>
+                    <label for="customStartDate">Start Date</label>
+                    <input type="date" id="customStartDate">
+                </div>
 
-                    @foreach($areaOptions ?? [] as $area)
-                        <option value="{{ $area }}">
-                            {{ $area }}
-                        </option>
-                    @endforeach
+                <div>
+                    <label for="customEndDate">End Date</label>
+                    <input type="date" id="customEndDate">
+                </div>
 
-                </select>
             </div>
-        </div>
 
-    </div>
+        </section>
 
-    <!-- CUSTOM DATE RANGE -->
-    <div class="custom-date-row" id="customDateRow">
-
-        <div>
-            <label for="customStartDate">Start Date</label>
-            <input type="date" id="customStartDate">
-        </div>
-
-        <div>
-            <label for="customEndDate">End Date</label>
-            <input type="date" id="customEndDate">
-        </div>
-
-    </div>
-
-</section>
-
-        <!-- =================================================
-             1. SUMMARY CARDS
-        ================================================== -->
-
+        <!-- SUMMARY CARDS -->
         <section class="stats-grid">
 
             <div class="stat-card">
                 <div class="stat-top">
                     <span class="stat-label">Total Collection Activities</span>
-                    <div class="stat-icon teal">
-                        <i class="fa-solid fa-truck"></i>
-                    </div>
+                    <div class="stat-icon teal"><i class="fa-solid fa-truck"></i></div>
                 </div>
 
                 <div class="stat-value" id="totalActivities">0</div>
-
-                <div class="stat-note">
-                    Recorded collection monitoring activities
-                </div>
+                <div class="stat-note">Recorded collection monitoring activities</div>
             </div>
 
             <div class="stat-card">
                 <div class="stat-top">
                     <span class="stat-label">Successfully Completed</span>
-                    <div class="stat-icon green">
-                        <i class="fa-solid fa-circle-check"></i>
-                    </div>
+                    <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
                 </div>
 
                 <div class="stat-value" id="completedActivities">0</div>
-
-                <div class="stat-note">
-                    Successfully collected or fully collected
-                </div>
+                <div class="stat-note">Successfully collected or fully collected</div>
             </div>
 
             <div class="stat-card">
                 <div class="stat-top">
                     <span class="stat-label">Delayed Collections</span>
-                    <div class="stat-icon orange">
-                        <i class="fa-solid fa-clock"></i>
-                    </div>
+                    <div class="stat-icon orange"><i class="fa-solid fa-clock"></i></div>
                 </div>
 
                 <div class="stat-value" id="delayedActivities">0</div>
-
-                <div class="stat-note">
-                    Activities marked as delayed
-                </div>
+                <div class="stat-note">Activities marked as delayed</div>
             </div>
 
             <div class="stat-card">
                 <div class="stat-top">
                     <span class="stat-label">Pending / In Progress</span>
-                    <div class="stat-icon blue">
-                        <i class="fa-solid fa-spinner"></i>
-                    </div>
+                    <div class="stat-icon blue"><i class="fa-solid fa-spinner"></i></div>
                 </div>
 
                 <div class="stat-value" id="pendingActivities">0</div>
-
-                <div class="stat-note">
-                    Activities not yet completed
-                </div>
+                <div class="stat-note">Activities not yet completed</div>
             </div>
 
             <div class="stat-card">
                 <div class="stat-top">
                     <span class="stat-label">Total Problem Reports</span>
-                    <div class="stat-icon red">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                    </div>
+                    <div class="stat-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div>
                 </div>
 
                 <div class="stat-value" id="totalProblems">0</div>
-
-                <div class="stat-note">
-                    Submitted collection problem reports
-                </div>
+                <div class="stat-note">Submitted collection problem reports</div>
             </div>
 
             <div class="stat-card">
                 <div class="stat-top">
                     <span class="stat-label">Resolved Problem Reports</span>
-                    <div class="stat-icon purple">
-                        <i class="fa-solid fa-clipboard-check"></i>
-                    </div>
+                    <div class="stat-icon purple"><i class="fa-solid fa-clipboard-check"></i></div>
                 </div>
 
                 <div class="stat-value" id="resolvedProblems">0</div>
-
-                <div class="stat-note">
-                    Reports marked as resolved
-                </div>
+                <div class="stat-note">Reports marked as resolved</div>
             </div>
 
         </section>
 
-        <!-- =================================================
-             2. OPERATIONAL ANALYTICS
-        ================================================== -->
-
+        <!-- OPERATIONAL ANALYTICS -->
         <section class="analytics-section">
 
             <div class="section-heading">
                 <div>
                     <h3>Operational Analytics</h3>
-
-                    <p>
-                        View collection performance and service activity trends.
-                    </p>
+                    <p>View collection performance and service activity trends.</p>
                 </div>
             </div>
 
             <div class="chart-grid">
 
-                <!-- DOUGHNUT CHART -->
                 <div class="chart-card">
 
                     <div class="section-heading">
                         <div>
                             <h3>Collection Performance by Status</h3>
-
-                            <p>
-                                Distribution of collection activities by monitoring status.
-                            </p>
+                            <p>Distribution of collection activities by monitoring status.</p>
                         </div>
                     </div>
 
-                    <div class="chart-container doughnut"
-                         id="performanceChartContainer">
-
+                    <div class="chart-container doughnut" id="performanceChartContainer">
                         <canvas id="performanceChart"></canvas>
-
                     </div>
 
                     <div class="chart-empty" id="performanceChartEmpty">
                         <i class="fa-solid fa-chart-pie"></i>
-
                         <span>No collection performance data available.</span>
                     </div>
 
                 </div>
 
-                <!-- LINE CHART -->
                 <div class="chart-card">
 
                     <div class="section-heading">
                         <div>
                             <h3>Service Activity Trends</h3>
-
-                            <p>
-                                Collection activities recorded over time.
-                            </p>
+                            <p>Collection activities recorded over time.</p>
                         </div>
                     </div>
 
-                    <div class="chart-container"
-                         id="trendChartContainer">
-
+                    <div class="chart-container" id="trendChartContainer">
                         <canvas id="trendChart"></canvas>
-
                     </div>
 
                     <div class="chart-empty" id="trendChartEmpty">
                         <i class="fa-solid fa-chart-line"></i>
-
                         <span>No service activity trend data available.</span>
                     </div>
 
@@ -1169,22 +1094,14 @@
 
         </section>
 
-        <!-- =================================================
-             4. SERVICE HISTORY TABLE
-        ================================================== -->
-
+        <!-- SERVICE HISTORY TABLE -->
         <section class="table-card">
 
             <div class="table-card-heading">
-
                 <div>
                     <h3>Service History Records</h3>
-
-                    <p>
-                        Complete historical activity log from the system.
-                    </p>
+                    <p>Complete historical activity log from the system.</p>
                 </div>
-
             </div>
 
             <div class="table-responsive">
@@ -1202,20 +1119,17 @@
                     </thead>
 
                     <tbody id="historyTableBody">
-
                         <tr>
                             <td colspan="5" style="text-align:center;padding:25px;">
                                 Loading service history...
                             </td>
                         </tr>
-
                     </tbody>
 
                 </table>
 
             </div>
 
-            <!-- TABLE PAGINATION -->
             <div class="table-footer">
 
                 <div class="footer-entries-text" id="entriesText">
@@ -1224,26 +1138,23 @@
 
                 <div class="pagination">
 
-                    <button
-                        class="pagination-btn"
-                        id="previousPage"
-                        type="button"
-                        disabled>
+                    <button class="pagination-btn"
+                            id="previousPage"
+                            type="button"
+                            disabled>
                         Previous
                     </button>
 
-                    <button
-                        class="pagination-btn active"
-                        id="currentPage"
-                        type="button">
+                    <button class="pagination-btn active"
+                            id="currentPage"
+                            type="button">
                         1
                     </button>
 
-                    <button
-                        class="pagination-btn"
-                        id="nextPage"
-                        type="button"
-                        disabled>
+                    <button class="pagination-btn"
+                            id="nextPage"
+                            type="button"
+                            disabled>
                         Next
                     </button>
 
@@ -1254,13 +1165,9 @@
         </section>
 
     </main>
-
 </div>
 
-<!-- =====================================================
-     5. RECORD DETAILS MODAL
-====================================================== -->
-
+<!-- RECORD DETAILS MODAL -->
 <div class="modal-container"
      id="detailsModal"
      role="dialog"
@@ -1270,42 +1177,30 @@
     <div class="modal-box">
 
         <div class="modal-header">
-
             <span id="modalTitle">Service History Details</span>
 
-            <button
-                type="button"
-                id="closeModalIcon"
-                aria-label="Close details"
-                style="cursor:pointer;color:#64748B;background:none;border:0;font-size:18px;">
-
+            <button type="button"
+                    id="closeModalIcon"
+                    aria-label="Close details"
+                    style="cursor:pointer;color:#64748B;background:none;border:0;font-size:18px;">
                 <i class="fa-solid fa-xmark"></i>
-
             </button>
-
         </div>
 
         <div class="modal-body" id="modalContent"></div>
 
         <div class="modal-footer">
-
-            <button
-                type="button"
-                class="btn-modal-close"
-                id="closeModalBtn">
+            <button type="button"
+                    class="btn-modal-close"
+                    id="closeModalBtn">
                 Close
             </button>
-
         </div>
 
     </div>
-
 </div>
 
-<!-- =====================================================
-     LARAVEL DATA
-====================================================== -->
-
+<!-- LARAVEL DATA -->
 <script type="application/json" id="serviceHistoryData">
     @json($historyRecords ?? [])
 </script>
@@ -1314,7 +1209,7 @@
     @json($analytics ?? [])
 </script>
 
-<!-- SERVICE HISTORY JAVASCRIPT -->
+<!-- EXISTING SERVICE HISTORY JAVASCRIPT -->
 <script src="{{ asset('assets/js/admin/service-history.js') }}" defer></script>
 
 </body>
